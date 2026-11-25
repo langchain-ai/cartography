@@ -2052,6 +2052,15 @@ class CLI:
                     hidden=PANEL_ANTHROPIC not in visible_panels,
                 ),
             ] = None,
+            anthropic_compliance_apikey_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--anthropic-compliance-apikey-env-var",
+                    help="Environment variable name containing an Anthropic Compliance Access Key with the read:compliance_org_data scope, used to read organization settings such as zero data retention.",
+                    rich_help_panel=PANEL_ANTHROPIC,
+                    hidden=PANEL_ANTHROPIC not in visible_panels,
+                ),
+            ] = None,
             # =================================================================
             # Pylon Options
             # =================================================================
@@ -4067,6 +4076,15 @@ class CLI:
                     anthropic_apikey_env_var,
                 )
                 anthropic_apikey = os.environ.get(anthropic_apikey_env_var)
+            anthropic_compliance_apikey = None
+            if anthropic_compliance_apikey_env_var:
+                logger.debug(
+                    "Reading Anthropic Compliance Access Key from environment variable %s",
+                    anthropic_compliance_apikey_env_var,
+                )
+                anthropic_compliance_apikey = os.environ.get(
+                    anthropic_compliance_apikey_env_var
+                )
 
             # Read Pylon API token
             pylon_api_token = None
@@ -4624,6 +4642,7 @@ class CLI:
                 anthropic_organization_id=anthropic_organization_id,
                 anthropic_service_account_id=anthropic_service_account_id,
                 anthropic_workspace_id=anthropic_workspace_id,
+                anthropic_compliance_apikey=anthropic_compliance_apikey,
                 pylon_api_token=pylon_api_token,
                 pylon_base_url=pylon_base_url,
                 sentry_token=sentry_token,
