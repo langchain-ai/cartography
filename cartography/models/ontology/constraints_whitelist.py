@@ -14,6 +14,7 @@ from cartography.models.aws.cloudtrail.management_events import (
 
 # Raw ingest-time (:Container|:Function)-[:HAS_IMAGE]->(:Image) references,
 # whitelisted below as distinct from the analysis-derived RESOLVED_IMAGE edge.
+from cartography.models.aws.ecs.containers import ECSContainerToDockerHubImageRel
 from cartography.models.aws.ecs.containers import ECSContainerToECRImageRel
 from cartography.models.aws.ecs.containers import (
     ECSContainerToGCPArtifactRegistryImageRel,
@@ -43,6 +44,9 @@ from cartography.models.aws.identitycenter.awsssouser import (
 )
 from cartography.models.aws.identitycenter.awsssouser import AWSSSOUserToSSOGroupRel
 from cartography.models.aws.lambda_function.lambda_function import (
+    AWSLambdaToDockerHubImageRel,
+)
+from cartography.models.aws.lambda_function.lambda_function import (
     AWSLambdaToECRImageRel,
 )
 from cartography.models.aws.lambda_function.lambda_function import (
@@ -56,6 +60,9 @@ from cartography.models.aws.lambda_function.lambda_function import (
 )
 from cartography.models.aws.lambda_function.lambda_function import (
     AWSLambdaToPrincipalRel,
+)
+from cartography.models.azure.container_instance import (
+    AzureContainerInstanceToDockerHubImageRel,
 )
 from cartography.models.azure.container_instance import (
     AzureContainerInstanceToECRImageRel,
@@ -72,6 +79,7 @@ from cartography.models.azure.container_instance import (
 from cartography.models.azure.container_instance import (
     AzureGroupContainerToContainerInstanceRel,
 )
+from cartography.models.azure.function_app import AzureFunctionAppToDockerHubImageRel
 from cartography.models.azure.function_app import AzureFunctionAppToECRImageRel
 from cartography.models.azure.function_app import (
     AzureFunctionAppToGCPArtifactRegistryImageRel,
@@ -88,6 +96,9 @@ from cartography.models.gcp.cloudrun.job_container import (
     CloudRunJobContainerToArtifactRegistryImageRel,
 )
 from cartography.models.gcp.cloudrun.job_container import (
+    CloudRunJobContainerToDockerHubImageRel,
+)
+from cartography.models.gcp.cloudrun.job_container import (
     CloudRunJobContainerToECRImageRel,
 )
 from cartography.models.gcp.cloudrun.job_container import (
@@ -100,6 +111,9 @@ from cartography.models.gcp.cloudrun.job_container import CloudRunJobToContainer
 from cartography.models.gcp.cloudrun.service import CloudRunServiceToServiceAccountRel
 from cartography.models.gcp.cloudrun.service_container import (
     CloudRunServiceContainerToArtifactRegistryImageRel,
+)
+from cartography.models.gcp.cloudrun.service_container import (
+    CloudRunServiceContainerToDockerHubImageRel,
 )
 from cartography.models.gcp.cloudrun.service_container import (
     CloudRunServiceContainerToECRImageRel,
@@ -145,6 +159,9 @@ from cartography.models.keycloak.inheritance import (
     KeycloakUserInheritedMemberOfGroupMatchLink,
 )
 from cartography.models.keycloak.role import KeycloakRoleToUserRel
+from cartography.models.kubernetes.containers import (
+    KubernetesContainerToDockerHubImageRel,
+)
 from cartography.models.kubernetes.containers import KubernetesContainerToECRImageRel
 from cartography.models.kubernetes.containers import (
     KubernetesContainerToGCPArtifactRegistryImageRel,
@@ -360,22 +377,27 @@ LEGACY_REL_WHITELIST: frozenset[type] = frozenset(
         KubernetesContainerToGitLabContainerImageRel,
         KubernetesContainerToGCPArtifactRegistryImageRel,
         KubernetesContainerToGitHubContainerImageRel,
+        KubernetesContainerToDockerHubImageRel,
         ECSContainerToECRImageRel,
         ECSContainerToGitLabContainerImageRel,
         ECSContainerToGCPArtifactRegistryImageRel,
         ECSContainerToGitHubContainerImageRel,
+        ECSContainerToDockerHubImageRel,
         CloudRunServiceContainerToECRImageRel,
         CloudRunServiceContainerToGitLabContainerImageRel,
         CloudRunServiceContainerToArtifactRegistryImageRel,
         CloudRunServiceContainerToGitHubContainerImageRel,
+        CloudRunServiceContainerToDockerHubImageRel,
         CloudRunJobContainerToECRImageRel,
         CloudRunJobContainerToGitLabContainerImageRel,
         CloudRunJobContainerToArtifactRegistryImageRel,
         CloudRunJobContainerToGitHubContainerImageRel,
+        CloudRunJobContainerToDockerHubImageRel,
         AzureContainerInstanceToECRImageRel,
         AzureContainerInstanceToGitLabContainerImageRel,
         AzureContainerInstanceToGCPArtifactRegistryImageRel,
         AzureContainerInstanceToGitHubContainerImageRel,
+        AzureContainerInstanceToDockerHubImageRel,
         RailwayDeploymentToECRImageRel,
         RailwayDeploymentToGitLabImageRel,
         RailwayDeploymentToGCPArtifactRegistryImageRel,
@@ -386,10 +408,12 @@ LEGACY_REL_WHITELIST: frozenset[type] = frozenset(
         AWSLambdaToGitLabContainerImageRel,
         AWSLambdaToGCPArtifactRegistryImageRel,
         AWSLambdaToGitHubContainerImageRel,
+        AWSLambdaToDockerHubImageRel,
         AzureFunctionAppToECRImageRel,
         AzureFunctionAppToGitLabContainerImageRel,
         AzureFunctionAppToGCPArtifactRegistryImageRel,
         AzureFunctionAppToGitHubContainerImageRel,
+        AzureFunctionAppToDockerHubImageRel,
         # USES_WAREHOUSE is a Snowflake service's data-plane dependency on the
         # warehouse its container code runs SQL against, not the workload's
         # scheduling parent: that is the compute pool, which the service reaches

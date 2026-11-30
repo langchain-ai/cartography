@@ -207,6 +207,26 @@ class AzureContainerInstanceToGitHubContainerImageRel(CartographyRelSchema):
 
 
 @dataclass(frozen=True)
+class AzureContainerInstanceToDockerHubImageRelProperties(CartographyRelProperties):
+    lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
+
+
+@dataclass(frozen=True)
+class AzureContainerInstanceToDockerHubImageRel(CartographyRelSchema):
+    """An Azure container uses a Docker Hub image with the same digest."""
+
+    target_node_label: str = "DockerHubImage"
+    target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
+        {"digest": PropertyRef("image_digest")},
+    )
+    direction: LinkDirection = LinkDirection.OUTWARD
+    rel_label: str = "HAS_IMAGE"
+    properties: AzureContainerInstanceToDockerHubImageRelProperties = (
+        AzureContainerInstanceToDockerHubImageRelProperties()
+    )
+
+
+@dataclass(frozen=True)
 class AzureContainerInstanceSchema(CartographyNodeSchema):
     """An individual container running in an Azure container group."""
 
@@ -226,5 +246,6 @@ class AzureContainerInstanceSchema(CartographyNodeSchema):
             AzureContainerInstanceToGitLabContainerImageRel(),
             AzureContainerInstanceToGCPArtifactRegistryImageRel(),
             AzureContainerInstanceToGitHubContainerImageRel(),
+            AzureContainerInstanceToDockerHubImageRel(),
         ],
     )

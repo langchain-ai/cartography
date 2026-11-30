@@ -350,6 +350,26 @@ class KubernetesContainerToGitHubContainerImageRel(CartographyRelSchema):
 
 
 @dataclass(frozen=True)
+class KubernetesContainerToDockerHubImageRelProperties(CartographyRelProperties):
+    lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
+
+
+@dataclass(frozen=True)
+class KubernetesContainerToDockerHubImageRel(CartographyRelSchema):
+    """Links a container to the image it runs, hosted on Docker Hub."""
+
+    target_node_label: str = "DockerHubImage"
+    target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
+        {"digest": PropertyRef("status_image_sha")}
+    )
+    direction: LinkDirection = LinkDirection.OUTWARD
+    rel_label: str = "HAS_IMAGE"
+    properties: KubernetesContainerToDockerHubImageRelProperties = (
+        KubernetesContainerToDockerHubImageRelProperties()
+    )
+
+
+@dataclass(frozen=True)
 class KubernetesContainerToPersistentVolumeClaimRelProperties(CartographyRelProperties):
     lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
 
@@ -410,6 +430,7 @@ class KubernetesContainerSchema(CartographyNodeSchema):
             KubernetesContainerToGitLabContainerImageRel(),
             KubernetesContainerToGCPArtifactRegistryImageRel(),
             KubernetesContainerToGitHubContainerImageRel(),
+            KubernetesContainerToDockerHubImageRel(),
             KubernetesContainerToPersistentVolumeClaimRel(),
             KubernetesContainerToPersistentVolumeClaimDeviceRel(),
         ]
