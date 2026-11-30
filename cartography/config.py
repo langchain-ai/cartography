@@ -610,6 +610,12 @@ class Config:
     :param workos_api_key: WorkOS API key. Optional.
     :type workos_client_id: str
     :param workos_client_id: WorkOS client ID. Optional.
+    :type dockerhub_org: str
+    :param dockerhub_org: Docker Hub organization name to ingest. Optional.
+    :type dockerhub_username: str
+    :param dockerhub_username: Docker ID that owns a personal access token. Defaults to the organization name, for an organization access token. Optional.
+    :type dockerhub_token: str
+    :param dockerhub_token: Docker Hub organization or personal access token. Optional.
     :type sentry_token: str
     :param sentry_token: Sentry internal integration auth token. Optional.
     :type sentry_org: str
@@ -866,6 +872,9 @@ class Config:
         syft_s3_prefix=None,
         workos_api_key=None,
         workos_client_id=None,
+        dockerhub_org=None,
+        dockerhub_username=None,
+        dockerhub_token=None,
         sentry_token=None,
         sentry_org=None,
         sentry_host="https://sentry.io",
@@ -1285,6 +1294,9 @@ class Config:
         self.syft_s3_prefix = syft_s3_prefix
         self.workos_api_key = workos_api_key
         self.workos_client_id = workos_client_id
+        self.dockerhub_org = dockerhub_org
+        self.dockerhub_username = dockerhub_username
+        self.dockerhub_token = dockerhub_token
         self.sentry_token = sentry_token
         self.sentry_org = sentry_org
         self.sentry_host = sentry_host

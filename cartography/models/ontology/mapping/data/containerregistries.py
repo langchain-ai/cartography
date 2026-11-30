@@ -99,7 +99,32 @@ scaleway_mapping = OntologyMapping(
     ],
 )
 
+dockerhub_mapping = OntologyMapping(
+    module_name="dockerhub",
+    nodes=[
+        OntologyNodeMapping(
+            node_label="DockerHubRepository",
+            fields=[
+                OntologyFieldMapping(
+                    ontology_field="name",
+                    node_field="name",
+                    required=True,
+                ),
+                OntologyFieldMapping(ontology_field="uri", node_field="uri"),
+                # _ont_location: Not applicable for Docker Hub
+                OntologyFieldMapping(
+                    ontology_field="created_at", node_field="date_registered"
+                ),
+                OntologyFieldMapping(
+                    ontology_field="size_bytes", node_field="storage_size"
+                ),
+            ],
+        ),
+    ],
+)
+
 CONTAINERREGISTRIES_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
+    "dockerhub": dockerhub_mapping,
     "aws": aws_mapping,
     "gcp": gcp_mapping,
     "gitlab": gitlab_mapping,

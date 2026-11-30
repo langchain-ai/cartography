@@ -933,7 +933,28 @@ neon_mapping = OntologyMapping(
 )
 
 
+dockerhub_mapping = OntologyMapping(
+    module_name="dockerhub",
+    nodes=[
+        OntologyNodeMapping(
+            node_label="DockerHubUser",
+            fields=[
+                OntologyFieldMapping(
+                    ontology_field="email", node_field="email", required=True
+                ),
+                OntologyFieldMapping(ontology_field="username", node_field="username"),
+                OntologyFieldMapping(ontology_field="fullname", node_field="full_name"),
+                OntologyFieldMapping(
+                    ontology_field="lastactivity", node_field="last_seen_at"
+                ),
+                # has_mfa: Not available through the Docker Hub API.
+            ],
+        ),
+    ],
+)
+
 USERACCOUNTS_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
+    "dockerhub": dockerhub_mapping,
     "jira": OntologyMapping(
         module_name="jira",
         nodes=[

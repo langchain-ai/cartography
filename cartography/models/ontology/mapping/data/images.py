@@ -125,7 +125,27 @@ scaleway_mapping = OntologyMapping(
     ],
 )
 
+dockerhub_mapping = OntologyMapping(
+    module_name="dockerhub",
+    nodes=[
+        OntologyNodeMapping(
+            node_label="DockerHubImage",
+            fields=[
+                OntologyFieldMapping(ontology_field="digest", node_field="digest"),
+                OntologyFieldMapping(
+                    ontology_field="architecture", node_field="architecture"
+                ),
+                OntologyFieldMapping(ontology_field="os", node_field="os"),
+                OntologyFieldMapping(ontology_field="variant", node_field="variant"),
+                # source_uri, source_revision: Need registry manifest and config
+                # fetches, which this module doesn't make.
+            ],
+        ),
+    ],
+)
+
 IMAGES_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
+    "dockerhub": dockerhub_mapping,
     "aws": aws_ecr_mapping,
     "gcp": gcp_mapping,
     "github": github_mapping,
