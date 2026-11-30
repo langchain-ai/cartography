@@ -82,6 +82,7 @@ PANEL_LANGSMITH = "LangSmith Options"
 PANEL_DATABRICKS = "Databricks Options"
 PANEL_BBOT = "BBOT Options"
 PANEL_DOCKER_SCOUT = "Docker Scout Options"
+PANEL_DOCKERHUB = "Docker Hub Options"
 PANEL_TRIVY = "Trivy Options"
 PANEL_SYFT = "Syft Options"
 PANEL_AIBOM = "AIBOM Options"
@@ -163,6 +164,7 @@ MODULE_PANELS = {
     "databricks": PANEL_DATABRICKS,
     "bbot": PANEL_BBOT,
     "docker_scout": PANEL_DOCKER_SCOUT,
+    "dockerhub": PANEL_DOCKERHUB,
     "trivy": PANEL_TRIVY,
     "syft": PANEL_SYFT,
     "aibom": PANEL_AIBOM,
@@ -2048,6 +2050,36 @@ class CLI:
                     help="Anthropic workspace ID, required when the federation rule covers several workspaces.",
                     rich_help_panel=PANEL_ANTHROPIC,
                     hidden=PANEL_ANTHROPIC not in visible_panels,
+                ),
+            ] = None,
+            # =================================================================
+            # Docker Hub Options
+            # =================================================================
+            dockerhub_org: Annotated[
+                str | None,
+                typer.Option(
+                    "--dockerhub-org",
+                    help="Docker Hub organization name to ingest.",
+                    rich_help_panel=PANEL_DOCKERHUB,
+                    hidden=PANEL_DOCKERHUB not in visible_panels,
+                ),
+            ] = None,
+            dockerhub_username: Annotated[
+                str | None,
+                typer.Option(
+                    "--dockerhub-username",
+                    help="Docker ID that owns the personal access token. Omit it when using an organization access token.",
+                    rich_help_panel=PANEL_DOCKERHUB,
+                    hidden=PANEL_DOCKERHUB not in visible_panels,
+                ),
+            ] = None,
+            dockerhub_token_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--dockerhub-token-env-var",
+                    help="Environment variable name containing a Docker Hub organization or personal access token.",
+                    rich_help_panel=PANEL_DOCKERHUB,
+                    hidden=PANEL_DOCKERHUB not in visible_panels,
                 ),
             ] = None,
             # =================================================================
@@ -4027,6 +4059,15 @@ class CLI:
                 )
                 anthropic_apikey = os.environ.get(anthropic_apikey_env_var)
 
+            # Read Docker Hub token
+            dockerhub_token = None
+            if dockerhub_token_env_var:
+                logger.debug(
+                    "Reading Docker Hub token from environment variable %s",
+                    dockerhub_token_env_var,
+                )
+                dockerhub_token = os.environ.get(dockerhub_token_env_var)
+
             # Read Sentry token
             sentry_token = None
             if sentry_token_env_var:
@@ -4574,6 +4615,9 @@ class CLI:
                 anthropic_organization_id=anthropic_organization_id,
                 anthropic_service_account_id=anthropic_service_account_id,
                 anthropic_workspace_id=anthropic_workspace_id,
+                dockerhub_org=dockerhub_org,
+                dockerhub_username=dockerhub_username,
+                dockerhub_token=dockerhub_token,
                 sentry_token=sentry_token,
                 sentry_org=sentry_org,
                 sentry_host=sentry_host,

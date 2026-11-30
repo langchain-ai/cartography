@@ -936,7 +936,24 @@ neon_mapping = OntologyMapping(
 )
 
 
+dockerhub_mapping = OntologyMapping(
+    module_name="dockerhub",
+    nodes=[
+        OntologyNodeMapping(
+            node_label="DockerHubOrganization",
+            fields=[
+                OntologyFieldMapping(
+                    ontology_field="name", node_field="name", required=True
+                ),
+                # status: Docker Hub reports only an is_active boolean.
+                # domain: Not available through the Docker Hub API.
+            ],
+        ),
+    ],
+)
+
 TENANTS_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
+    "dockerhub": dockerhub_mapping,
     "jira": OntologyMapping(
         module_name="jira",
         nodes=[

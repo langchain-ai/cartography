@@ -266,6 +266,26 @@ class AWSLambdaToGitHubContainerImageRel(CartographyRelSchema):
 
 
 @dataclass(frozen=True)
+class AWSLambdaToDockerHubImageRelProperties(CartographyRelProperties):
+    lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
+
+
+@dataclass(frozen=True)
+class AWSLambdaToDockerHubImageRel(CartographyRelSchema):
+    """A Lambda function runs a Docker Hub image with the same digest."""
+
+    target_node_label: str = "DockerHubImage"
+    target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
+        {"digest": PropertyRef("image_digest")},
+    )
+    direction: LinkDirection = LinkDirection.OUTWARD
+    rel_label: str = "HAS_IMAGE"
+    properties: AWSLambdaToDockerHubImageRelProperties = (
+        AWSLambdaToDockerHubImageRelProperties()
+    )
+
+
+@dataclass(frozen=True)
 class AWSLambdaSchema(CartographyNodeSchema):
     """Representation of an AWS [Lambda Function](https://docs.aws.amazon.com/lambda/latest/dg/API_FunctionConfiguration.html)."""
 
@@ -281,5 +301,6 @@ class AWSLambdaSchema(CartographyNodeSchema):
             AWSLambdaToGitLabContainerImageRel(),
             AWSLambdaToGCPArtifactRegistryImageRel(),
             AWSLambdaToGitHubContainerImageRel(),
+            AWSLambdaToDockerHubImageRel(),
         ],
     )

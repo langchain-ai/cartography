@@ -182,6 +182,26 @@ class CloudRunJobContainerToGitHubContainerImageRel(CartographyRelSchema):
 
 
 @dataclass(frozen=True)
+class CloudRunJobContainerToDockerHubImageRelProperties(CartographyRelProperties):
+    lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
+
+
+@dataclass(frozen=True)
+class CloudRunJobContainerToDockerHubImageRel(CartographyRelSchema):
+    """A Cloud Run job container runs a Docker Hub image with the same digest."""
+
+    target_node_label: str = "DockerHubImage"
+    target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
+        {"digest": PropertyRef("image_digest")},
+    )
+    direction: LinkDirection = LinkDirection.OUTWARD
+    rel_label: str = "HAS_IMAGE"
+    properties: CloudRunJobContainerToDockerHubImageRelProperties = (
+        CloudRunJobContainerToDockerHubImageRelProperties()
+    )
+
+
+@dataclass(frozen=True)
 class GCPCloudRunJobContainerSchema(CartographyNodeSchema):
     """A Google Cloud Cloud Run Job Container resource."""
 
@@ -199,5 +219,6 @@ class GCPCloudRunJobContainerSchema(CartographyNodeSchema):
             CloudRunJobContainerToGitLabContainerImageRel(),
             CloudRunJobContainerToArtifactRegistryImageRel(),
             CloudRunJobContainerToGitHubContainerImageRel(),
+            CloudRunJobContainerToDockerHubImageRel(),
         ],
     )
