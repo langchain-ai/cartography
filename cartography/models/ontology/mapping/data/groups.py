@@ -477,7 +477,28 @@ zoom_mapping = OntologyMapping(
     ],
 )
 
+dockerhub_mapping = OntologyMapping(
+    module_name="dockerhub",
+    nodes=[
+        OntologyNodeMapping(
+            node_label="DockerHubTeam",
+            fields=[
+                OntologyFieldMapping(
+                    ontology_field="name", node_field="name", required=True
+                ),
+                OntologyFieldMapping(
+                    ontology_field="description",
+                    node_field="description",
+                    indexed=False,
+                ),
+                # email: Not available
+            ],
+        ),
+    ],
+)
+
 GROUPS_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
+    "dockerhub": dockerhub_mapping,
     "zoom": zoom_mapping,
     "aws": aws_mapping,
     "circleci": circleci_mapping,
