@@ -12,6 +12,7 @@ def paginated_get(
     url: str,
     timeout: tuple[int, int],
     after: str | None = None,
+    headers: dict[str, str] | None = None,
 ) -> tuple[str, list[dict[str, Any]]]:
     """Helper function to get paginated data from the Anthropic API.
 
@@ -28,6 +29,7 @@ def paginated_get(
         timeout (tuple[int, int]): The timeout for the API call.
         after (str | None): The ID of the last item retrieved in the previous request.
             If None, the first page of results will be retrieved.
+        headers (dict[str, str] | None): Extra headers to send with every page request.
     Returns:
         tuple[str, list[dict[str, Any]]]: A tuple containing the organization ID and a list of
             dictionaries representing the results.
@@ -37,6 +39,7 @@ def paginated_get(
     req = api_session.get(
         url,
         params=params,
+        headers=headers,
         timeout=timeout,
     )
     req.raise_for_status()
@@ -50,6 +53,7 @@ def paginated_get(
             url,
             timeout=timeout,
             after=result.get("last_id"),
+            headers=headers,
         )
         results.extend(next_results)
     return organization_id, results
