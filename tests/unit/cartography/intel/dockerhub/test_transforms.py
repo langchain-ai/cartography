@@ -1,6 +1,9 @@
+import pytest
+
 from cartography.intel.dockerhub import access_tokens
 from cartography.intel.dockerhub import organization
 from cartography.intel.dockerhub import tags
+from cartography.intel.dockerhub import workload_images
 from tests.data.dockerhub import api
 
 BACKEND = f"{api.ORG_NAME}/plant-backend"
@@ -15,7 +18,7 @@ def test_transform_images_excludes_attestations_and_orders_children_first():
     }
 
     # Act
-    images = tags.transform_images(raw_tags)
+    images = tags.transform_images(raw_tags, api.ORG_NAME)
 
     # Assert
     by_digest = {image["digest"]: image for image in images}
@@ -29,6 +32,9 @@ def test_transform_images_excludes_attestations_and_orders_children_first():
         == "application/vnd.docker.distribution.manifest.v2+json"
     )
     assert images[-1]["digest"] == api.INDEX_DIGEST
+    assert by_digest[api.INDEX_DIGEST]["child_image_ids"] == sorted(
+        [f"{api.ORG_NAME}@{api.AMD64_DIGEST}", f"{api.ORG_NAME}@{api.ARM64_DIGEST}"],
+    )
 
 
 def test_transform_access_tokens_expands_namespace_globs_but_not_all_public():
@@ -74,3 +80,34 @@ def test_transform_organization_leaves_unreadable_settings_null():
         "DockerHub",
         "ghcr.io",
     ]
+
+
+@pytest.mark.parametrize(
+    "image, expected",
+    [
+        ("springfield/plant-backend:1.2.0", "springfield/plant-backend"),
+        ("docker.io/springfield/plant-backend", "springfield/plant-backend"),
+        (
+            "index.docker.io/Springfield/Plant-Backend@sha256:abc",
+            "springfield/plant-backend",
+        ),
+        (
+            "registry-1.docker.io/springfield/plant-backend:v1",
+            "springfield/plant-backend",
+        ),
+        ("nginx:1.27", "library/nginx"),
+        ("DOCKER|springfield/plant-backend:latest", "springfield/plant-backend"),
+        ("ghcr.io/springfield/plant-backend:1.2.0", None),
+        (
+            "123456789012.dkr.ecr.us-east-1.amazonaws.com/springfield/plant-backend",
+            None,
+        ),
+        ("localhost:5000/springfield/plant-backend", None),
+        ("localhost/springfield/plant-backend", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_docker_hub_repository(image, expected):
+    # Act and assert
+    assert workload_images.docker_hub_repository(image) == expected

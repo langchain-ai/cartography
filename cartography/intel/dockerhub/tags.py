@@ -23,13 +23,34 @@ def sync(
     update_tag: int,
     common_job_parameters: dict[str, Any],
     repos: list[dict[str, Any]],
-) -> None:
+    org_name: str,
+) -> dict[str, set[str]]:
+    """Sync tags and images, and return the digests that each repository holds."""
     raw_tags = get(client, repos)
-    images = transform_images(raw_tags)
-    tags = transform_tags(raw_tags)
+    images = transform_images(raw_tags, org_name)
+    tags = transform_tags(raw_tags, org_name)
     load_images(neo4j_session, images, org_id, update_tag)
     load_tags(neo4j_session, tags, org_id, update_tag)
     cleanup(neo4j_session, common_job_parameters)
+    return repository_digests(raw_tags)
+
+
+def image_node_id(org_name: str, digest: str) -> str:
+    return f"{org_name}@{digest}"
+
+
+def repository_digests(
+    raw_tags: dict[str, list[dict[str, Any]]],
+) -> dict[str, set[str]]:
+    """Map each repository path to the manifest and platform image digests its tags point to."""
+    digests: dict[str, set[str]] = {}
+    for repo_id, tags in raw_tags.items():
+        repo_digests = digests.setdefault(repo_id, set())
+        for tag in tags:
+            if tag.get("digest"):
+                repo_digests.add(tag["digest"])
+            repo_digests.update(image["digest"] for image in _platform_images(tag))
+    return digests
 
 
 @timeit
@@ -64,6 +85,7 @@ def _platform_images(tag: dict[str, Any]) -> list[dict[str, Any]]:
 
 def transform_images(
     raw_tags: dict[str, list[dict[str, Any]]],
+    org_name: str,
 ) -> list[dict[str, Any]]:
     images: dict[str, dict[str, Any]] = {}
     for tags in raw_tags.values():
@@ -123,6 +145,16 @@ def transform_images(
                     "last_pulled": tag.get("tag_last_pulled"),
                     "child_image_digests": None,
                 }
+    for image in images.values():
+        image["id"] = image_node_id(org_name, image["digest"])
+        image["child_image_ids"] = (
+            None
+            if image["child_image_digests"] is None
+            else [
+                image_node_id(org_name, digest)
+                for digest in image["child_image_digests"]
+            ]
+        )
     return sorted(
         images.values(),
         key=lambda image: image["type"] == "manifest_list",
@@ -131,6 +163,7 @@ def transform_images(
 
 def transform_tags(
     raw_tags: dict[str, list[dict[str, Any]]],
+    org_name: str,
 ) -> list[dict[str, Any]]:
     return [
         {
@@ -138,6 +171,9 @@ def transform_tags(
             "name": tag["name"],
             "repository_id": repo_id,
             "digest": tag.get("digest"),
+            "image_id": (
+                image_node_id(org_name, tag["digest"]) if tag.get("digest") else None
+            ),
             "media_type": tag.get("media_type"),
             "tag_status": tag.get("tag_status"),
             "full_size": tag.get("full_size"),

@@ -105,7 +105,7 @@ class DockerHubRepositoryTagToImageRel(CartographyRelSchema):
 
     target_node_label: str = "DockerHubImage"
     target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
-        {"id": PropertyRef("digest")},
+        {"id": PropertyRef("image_id")},
     )
     direction: LinkDirection = LinkDirection.OUTWARD
     rel_label: str = "IMAGE"
