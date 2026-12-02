@@ -15,8 +15,16 @@ from cartography.models.ontology.labels import USER_ACCOUNT
 
 @dataclass(frozen=True)
 class DockerHubUserNodeProperties(CartographyNodeProperties):
-    id: PropertyRef = PropertyRef("id", description="Docker Hub user ID.")
+    id: PropertyRef = PropertyRef(
+        "id",
+        description="Membership ID in the form `<organization>/<user ID>`. Each organization gets its own node, so syncing one organization never removes another's members.",
+    )
     lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
+    user_id: PropertyRef = PropertyRef(
+        "user_id",
+        extra_index=True,
+        description="Docker Hub user ID, shared by the member's nodes in every organization.",
+    )
     username: PropertyRef = PropertyRef(
         "username",
         extra_index=True,
@@ -101,7 +109,7 @@ class DockerHubUserToTeamRel(CartographyRelSchema):
 
 @dataclass(frozen=True)
 class DockerHubUserSchema(CartographyNodeSchema):
-    """A member of a Docker Hub organization."""
+    """A member of a Docker Hub organization, one node per organization the user belongs to."""
 
     label: str = "DockerHubUser"
     properties: DockerHubUserNodeProperties = DockerHubUserNodeProperties()

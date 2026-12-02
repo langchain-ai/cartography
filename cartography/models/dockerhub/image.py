@@ -17,8 +17,8 @@ from cartography.models.ontology.labels import IMAGE_MANIFEST_LIST
 @dataclass(frozen=True)
 class DockerHubImageNodeProperties(CartographyNodeProperties):
     id: PropertyRef = PropertyRef(
-        "digest",
-        description="Content-addressable digest of the image manifest or manifest list.",
+        "id",
+        description="`<organization>@<digest>`. Each organization gets its own node for a digest, so syncing one organization never removes another's images.",
     )
     lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
     digest: PropertyRef = PropertyRef(
@@ -67,6 +67,10 @@ class DockerHubImageNodeProperties(CartographyNodeProperties):
         "child_image_digests",
         description="Digests of the platform images that a manifest list contains. Attestation manifests are excluded.",
     )
+    child_image_ids: PropertyRef = PropertyRef(
+        "child_image_ids",
+        description="Node IDs of the platform images that a manifest list contains, in the same organization.",
+    )
 
 
 @dataclass(frozen=True)
@@ -93,7 +97,7 @@ class DockerHubImageContainsImageRel(CartographyRelSchema):
 
     target_node_label: str = "DockerHubImage"
     target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
-        {"digest": PropertyRef("child_image_digests", one_to_many=True)},
+        {"id": PropertyRef("child_image_ids", one_to_many=True)},
     )
     direction: LinkDirection = LinkDirection.OUTWARD
     rel_label: str = "CONTAINS_IMAGE"

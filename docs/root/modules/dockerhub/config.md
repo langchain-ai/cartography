@@ -76,10 +76,13 @@ cartography \
   --dockerhub-token-env-var DOCKERHUB_TOKEN
 ```
 
-Containers link to Docker Hub images by digest when the container's module
-runs after `dockerhub`. The default module order runs `dockerhub` before
-`kubernetes` but after `aws`, `azure`, and `gcp`, so links from ECS, Lambda,
-Azure, and Cloud Run containers appear from the second run on.
+At the end of its sync, `dockerhub` links containers and functions already in
+the graph to the Docker Hub images they run. A link needs both the
+workload's image reference to name a repository in the organization, such as
+`<org>/<repo>:<tag>` or `docker.io/<org>/<repo>`, and its digest to be one that
+repository's tags point to. An image with the same digest in another registry
+never links. Workloads that modules such as `kubernetes` ingest after
+`dockerhub` link on the next run.
 
 ## Troubleshooting
 
@@ -88,6 +91,14 @@ Azure, and Cloud Run containers appear from the second run on.
 - **HTTP 403 from a team or repository endpoint:** The OAT lacks one of the
   scopes in [Required permissions](#required-permissions), or the PAT owner
   isn't an organization owner.
+- **`DockerHubPaginationError`:** A listing returned a `next` link to another
+  host or path, repeated a page, passed 1,000 pages, or returned a different
+  number of results than its `count`. The sync stops before cleanup, so the
+  graph keeps the previous run's data. Rerun when the organization isn't
+  changing mid-sync.
+- **`DockerHubGrantError`:** Reading team grants would need more than 10,000
+  repository and team lookups, or Docker Hub returned an unexpected grant. The
+  sync stops before repositories are loaded or cleaned up.
 
 ## References
 

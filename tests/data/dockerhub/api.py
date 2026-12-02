@@ -1,3 +1,5 @@
+import copy
+import json
 from typing import Any
 
 ORG_NAME = "springfield"
@@ -90,7 +92,7 @@ DEVELOPERS_TEAM_MEMBERS = {
     ],
 }
 
-MEMBERS_PAGE_1 = {
+MEMBERS_PAGE_1: dict[str, Any] = {
     "count": 3,
     "next": f"https://hub.docker.com/v2/orgs/{ORG_NAME}/members?page=2&page_size=100",
     "previous": None,
@@ -145,7 +147,7 @@ MEMBERS_PAGE_2 = {
     ],
 }
 
-REPOSITORIES = {
+REPOSITORIES: dict[str, Any] = {
     "count": 2,
     "next": None,
     "previous": None,
@@ -268,7 +270,7 @@ def _tag(name: str, digest: str, media_type: str, images: list) -> dict:
     }
 
 
-BACKEND_TAGS = {
+BACKEND_TAGS: dict[str, Any] = {
     "count": 2,
     "next": None,
     "previous": None,
@@ -362,13 +364,27 @@ ACCESS_TOKEN_DETAILS = {
 }
 
 
-def responses() -> dict[str, Any]:
-    """Return the Docker Hub API payload for every path the module reads. Unlisted paths answer HTTP 404."""
+SECOND_ORG_NAME = "shelbyville"
+SECOND_ORG_ID = "b9452216f0a3589ebb053309f4f1711d"
+
+
+def responses(
+    org_name: str = ORG_NAME,
+    org_id: str = ORG_ID,
+    team_id_offset: int = 0,
+    token_id_prefix: str = "",
+) -> dict[str, Any]:
+    """Return the Docker Hub API payload for every path the module reads. Unlisted paths answer HTTP 404.
+
+    Another organization keeps the same members and image digests, so tests can
+    prove that one organization's sync never removes the other's nodes. Team
+    and token IDs are global on Docker Hub, so they get an offset or prefix.
+    """
     paths: dict[str, Any] = {
         f"/v2/orgs/{ORG_NAME}": ORGANIZATION,
         f"/v2/orgs/{ORG_NAME}/settings": IMAGE_ACCESS_SETTINGS,
         f"/v2/namespaces/{ORG_NAME}/registry-settings": REGISTRY_SETTINGS,
-        f"/v2/orgs/{ORG_NAME}/groups": TEAMS,
+        f"/v2/orgs/{ORG_NAME}/groups": copy.deepcopy(TEAMS),
         f"/v2/orgs/{ORG_NAME}/groups/owners/members": OWNERS_TEAM_MEMBERS,
         f"/v2/orgs/{ORG_NAME}/groups/developers/members": DEVELOPERS_TEAM_MEMBERS,
         f"/v2/orgs/{ORG_NAME}/members": MEMBERS_PAGE_1,
@@ -376,11 +392,24 @@ def responses() -> dict[str, Any]:
         f"/v2/namespaces/{ORG_NAME}/repositories": REPOSITORIES,
         f"/v2/namespaces/{ORG_NAME}/repositories/plant-backend/tags": BACKEND_TAGS,
         f"/v2/namespaces/{ORG_NAME}/repositories/plant-secrets/tags": SECRETS_TAGS,
-        f"/v2/orgs/{ORG_NAME}/access-tokens": ACCESS_TOKENS,
+        f"/v2/orgs/{ORG_NAME}/access-tokens": copy.deepcopy(ACCESS_TOKENS),
     }
+    for team in paths[f"/v2/orgs/{ORG_NAME}/groups"]["results"]:
+        team["id"] += team_id_offset
+    for token in paths[f"/v2/orgs/{ORG_NAME}/access-tokens"]["results"]:
+        token["id"] = f"{token_id_prefix}{token['id']}"
     for repo_id, grants in REPOSITORY_TEAM_PERMISSIONS.items():
         for team_id, grant in grants.items():
-            paths[f"/v2/repositories/{repo_id}/groups/{team_id}/"] = grant
+            new_team_id = int(team_id) + team_id_offset
+            paths[f"/v2/repositories/{repo_id}/groups/{new_team_id}/"] = {
+                **grant,
+                "group_id": new_team_id,
+            }
     for token_id, detail in ACCESS_TOKEN_DETAILS.items():
-        paths[f"/v2/orgs/{ORG_NAME}/access-tokens/{token_id}"] = detail
-    return paths
+        new_token_id = f"{token_id_prefix}{token_id}"
+        paths[f"/v2/orgs/{ORG_NAME}/access-tokens/{new_token_id}"] = {
+            **detail,
+            "id": new_token_id,
+        }
+    serialized = json.dumps(paths).replace(ORG_NAME, org_name).replace(ORG_ID, org_id)
+    return json.loads(serialized)

@@ -21,7 +21,7 @@ def sync(
 ) -> None:
     raw_members = get(client, org_name)
     team_memberships = get_team_memberships(client, org_name, teams)
-    members = transform(raw_members, team_memberships)
+    members = transform(raw_members, team_memberships, org_name)
     load_members(neo4j_session, members, org_id, update_tag)
     cleanup(neo4j_session, common_job_parameters)
 
@@ -51,10 +51,12 @@ def get_team_memberships(
 def transform(
     raw_members: list[dict[str, Any]],
     team_memberships: dict[str, list[str]],
+    org_name: str,
 ) -> list[dict[str, Any]]:
     return [
         {
-            "id": member["id"],
+            "id": f"{org_name}/{member['id']}",
+            "user_id": member["id"],
             "username": member["username"],
             "email": member.get("email") or member.get("primary_email") or None,
             "full_name": member.get("full_name") or None,
