@@ -132,6 +132,14 @@ Add `https://www.googleapis.com/auth/cloud-identity.devices.readonly` to enable
 device sync. If Cloud Identity Premium is unavailable, omit this scope and
 Cartography skips device sync.
 
+To sync organizational units, grant the administrator permission to read them
+and authorize `https://www.googleapis.com/auth/admin.directory.orgunit.readonly`.
+For delegated or default authentication, pass `--googleworkspace-sync-org-units`
+to request this scope. For OAuth, add the scope to the helper's `scopes` list,
+obtain a new refresh token, and include the scope in the OAuth payload's
+explicit `scopes` list. If the OAuth payload uses the default scopes instead,
+pass `--googleworkspace-sync-org-units`.
+
 Legacy domain-wide delegation configurations may also include
 `https://www.googleapis.com/auth/cloud-platform`.
 
@@ -172,7 +180,7 @@ cartography \
 
 ## Advanced Configuration
 
-By default, Cartography requests all supported scopes. To use a subset, add a
+To override the default scopes for OAuth, add a
 `scopes` field to the OAuth JSON payload:
 
 ```python

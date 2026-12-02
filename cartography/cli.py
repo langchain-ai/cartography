@@ -1602,6 +1602,15 @@ class CLI:
                     hidden=PANEL_GOOGLE_WORKSPACE not in visible_panels,
                 ),
             ] = "GOOGLEWORKSPACE_GOOGLE_APPLICATION_CREDENTIALS",
+            googleworkspace_sync_org_units: Annotated[
+                bool,
+                typer.Option(
+                    "--googleworkspace-sync-org-units",
+                    help="Request the Google Workspace read-only organizational unit scope.",
+                    rich_help_panel=PANEL_GOOGLE_WORKSPACE,
+                    hidden=PANEL_GOOGLE_WORKSPACE not in visible_panels,
+                ),
+            ] = False,
             # =================================================================
             # Jira Options
             # =================================================================
@@ -4559,6 +4568,7 @@ class CLI:
                 gsuite_config=gsuite_config,
                 googleworkspace_auth_method=googleworkspace_auth_method,
                 googleworkspace_config=googleworkspace_config,
+                googleworkspace_sync_org_units=googleworkspace_sync_org_units,
                 zoom_sections=zoom_sections,
                 zoom_lookback_days=zoom_lookback_days,
                 zoom_request_limit=zoom_request_limit,

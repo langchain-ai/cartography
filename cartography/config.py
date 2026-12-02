@@ -293,6 +293,8 @@ class Config:
     :param googleworkspace_auth_method: Auth method (delegated, oauth, default) used for Google Workspace. Optional.
     :type googleworkspace_config: str
     :param googleworkspace_config: Base64 encoded config object or config file path for Google Workspace. Optional.
+    :type googleworkspace_sync_org_units: bool
+    :param googleworkspace_sync_org_units: Request the read-only organizational unit scope.
     :type jira_cloud_id: str
     :param jira_cloud_id: Jira Cloud ID, used to scope all resource IDs. Optional.
     :type jira_email: str
@@ -970,6 +972,7 @@ class Config:
         neon_org_ids: str | None = None,
         neon_base_url: str | None = None,
         trufflehog_source: str | None = None,
+        googleworkspace_sync_org_units: bool = False,
     ):
         self.neo4j_uri = neo4j_uri
         self.neo4j_user = neo4j_user
@@ -1107,6 +1110,7 @@ class Config:
         self.gsuite_config = gsuite_config
         self.googleworkspace_auth_method = googleworkspace_auth_method
         self.googleworkspace_config = googleworkspace_config
+        self.googleworkspace_sync_org_units = googleworkspace_sync_org_units
         self.jira_cloud_id = jira_cloud_id
         self.jira_email = jira_email
         self.jira_api_token = jira_api_token

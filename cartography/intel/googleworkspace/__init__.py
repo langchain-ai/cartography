@@ -18,6 +18,7 @@ from cartography.config import Config
 from cartography.intel.googleworkspace import devices
 from cartography.intel.googleworkspace import groups
 from cartography.intel.googleworkspace import oauth_apps
+from cartography.intel.googleworkspace import org_units
 from cartography.intel.googleworkspace import tenant
 from cartography.intel.googleworkspace import users
 from cartography.util import timeit
@@ -26,6 +27,8 @@ from cartography.util import timeit
 # allows revoking tokens and signing users out, so callers may withhold it.
 OAUTH_APPS_SCOPE = "https://www.googleapis.com/auth/admin.directory.user.security"
 DEVICES_SCOPE = "https://www.googleapis.com/auth/cloud-identity.devices.readonly"
+
+ORG_UNITS_SCOPE = "https://www.googleapis.com/auth/admin.directory.orgunit.readonly"
 
 OAUTH_SCOPES = [
     "https://www.googleapis.com/auth/admin.directory.customer.readonly",
@@ -86,6 +89,11 @@ def start_googleworkspace_ingestion(
         "UPDATE_TAG": config.update_tag,
     }
 
+    default_scopes = (
+        [*OAUTH_SCOPES, ORG_UNITS_SCOPE]
+        if config.googleworkspace_sync_org_units
+        else OAUTH_SCOPES
+    )
     creds: OAuth2Credentials | ServiceAccountCredentials
     if config.googleworkspace_auth_method == "delegated":  # Legacy delegated method
         if config.googleworkspace_config is None or not os.path.isfile(
@@ -104,7 +112,7 @@ def start_googleworkspace_ingestion(
         try:
             creds = service_account.Credentials.from_service_account_file(
                 config.googleworkspace_config,
-                scopes=OAUTH_SCOPES,
+                scopes=default_scopes,
             )
             creds = creds.with_subject(os.environ.get("GOOGLE_DELEGATED_ADMIN"))
 
@@ -127,7 +135,7 @@ def start_googleworkspace_ingestion(
         # Allow scopes to be specified in the auth payload, falling back to defaults.
         # This enables callers to use a subset of scopes (e.g., without devices.readonly
         # if they don't have Cloud Identity Premium).
-        oauth_scopes = auth_tokens.get("scopes", OAUTH_SCOPES)
+        oauth_scopes = auth_tokens.get("scopes", default_scopes)
         try:
             creds = credentials.Credentials(
                 token=None,
@@ -155,7 +163,7 @@ def start_googleworkspace_ingestion(
             "Attempting to authenticate to Google Workspace using default credentials"
         )
         try:
-            creds, _ = default(scopes=OAUTH_SCOPES)
+            creds, _ = default(scopes=default_scopes)
         except DefaultCredentialsError as e:
             logger.error(
                 (
@@ -176,6 +184,18 @@ def start_googleworkspace_ingestion(
         common_job_parameters,
     )
     common_job_parameters["CUSTOMER_ID"] = customer_id
+
+    if _has_scope(creds, ORG_UNITS_SCOPE):
+        org_units.sync_googleworkspace_org_units(
+            neo4j_session,
+            resources.admin,
+            config.update_tag,
+            common_job_parameters,
+        )
+    elif config.googleworkspace_sync_org_units:
+        logger.warning(
+            "Skipping organizational unit sync - %s not authorized", ORG_UNITS_SCOPE
+        )
 
     # Sync users and get the list of transformed users for OAuth token sync
     user_ids = users.sync_googleworkspace_users(

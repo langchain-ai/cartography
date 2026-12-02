@@ -8,8 +8,12 @@ from cartography.models.core.relationships import CartographyRelProperties
 from cartography.models.core.relationships import CartographyRelSchema
 from cartography.models.core.relationships import LinkDirection
 from cartography.models.core.relationships import make_target_node_matcher
+from cartography.models.core.relationships import OtherRelationships
 from cartography.models.core.relationships import TargetNodeMatcher
 from cartography.models.extra_labels import GCP_PRINCIPAL
+from cartography.models.googleworkspace.org_unit import (
+    GoogleWorkspaceOrgUnitRelProperties,
+)
 from cartography.models.ontology.labels import USER_ACCOUNT
 
 
@@ -158,6 +162,25 @@ class GoogleWorkspaceUserToTenantRel(CartographyRelSchema):
 
 
 @dataclass(frozen=True)
+class GoogleWorkspaceUserToOrgUnitRel(CartographyRelSchema):
+    """A user directly belongs to an organizational unit in the same tenant."""
+
+    target_node_label: str = "GoogleWorkspaceOrgUnit"
+    target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
+        {
+            "org_unit_path": PropertyRef("orgUnitPath"),
+            "customer_id": PropertyRef("CUSTOMER_ID", set_in_kwargs=True),
+            "lastupdated": PropertyRef("lastupdated", set_in_kwargs=True),
+        }
+    )
+    direction: LinkDirection = LinkDirection.OUTWARD
+    rel_label: str = "IN_ORG_UNIT"
+    properties: GoogleWorkspaceOrgUnitRelProperties = (
+        GoogleWorkspaceOrgUnitRelProperties()
+    )
+
+
+@dataclass(frozen=True)
 class GoogleWorkspaceUserSchema(CartographyNodeSchema):
     """A Google Workspace user with canonical UserAccount and GCPPrincipal labels."""
 
@@ -165,5 +188,8 @@ class GoogleWorkspaceUserSchema(CartographyNodeSchema):
     properties: GoogleWorkspaceUserNodeProperties = GoogleWorkspaceUserNodeProperties()
     sub_resource_relationship: GoogleWorkspaceUserToTenantRel = (
         GoogleWorkspaceUserToTenantRel()
+    )
+    other_relationships: OtherRelationships = OtherRelationships(
+        [GoogleWorkspaceUserToOrgUnitRel()]
     )
     extra_node_labels: ExtraNodeLabels = ExtraNodeLabels([USER_ACCOUNT, GCP_PRINCIPAL])
