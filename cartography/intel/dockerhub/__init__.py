@@ -8,6 +8,7 @@ import cartography.intel.dockerhub.organization
 import cartography.intel.dockerhub.repositories
 import cartography.intel.dockerhub.tags
 import cartography.intel.dockerhub.teams
+import cartography.intel.dockerhub.workload_images
 from cartography.config import Config
 from cartography.intel.dockerhub.util import DockerHubClient
 from cartography.util import timeit
@@ -65,13 +66,21 @@ def start_dockerhub_ingestion(neo4j_session: neo4j.Session, config: Config) -> N
         common_job_parameters,
         teams,
     )
-    cartography.intel.dockerhub.tags.sync(
+    repo_digests = cartography.intel.dockerhub.tags.sync(
         neo4j_session,
         client,
         org["id"],
         update_tag,
         common_job_parameters,
         repos,
+        org_name,
+    )
+    cartography.intel.dockerhub.workload_images.sync(
+        neo4j_session,
+        org["id"],
+        org_name,
+        update_tag,
+        repo_digests,
     )
     cartography.intel.dockerhub.access_tokens.sync(
         neo4j_session,

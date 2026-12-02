@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 import neo4j
@@ -6,9 +7,13 @@ import requests
 from cartography.client.core.tx import load
 from cartography.graph.job import GraphJob
 from cartography.intel.dockerhub.util import DockerHubClient
+from cartography.intel.dockerhub.util import is_api_not_found
 from cartography.models.dockerhub.repository import DockerHubRepositorySchema
 from cartography.util import timeit
 
+logger = logging.getLogger(__name__)
+
+MAX_GRANT_LOOKUPS = 10000
 _PERMISSION_FIELDS = {
     "read": "read_team_ids",
     "write": "write_team_ids",
@@ -39,6 +44,10 @@ def get(client: DockerHubClient, org_name: str) -> list[dict[str, Any]]:
     return client.get_paginated(f"/v2/namespaces/{org_name}/repositories")
 
 
+class DockerHubGrantError(RuntimeError):
+    """Raised when team grants can't be read reliably, so repositories aren't loaded or cleaned up."""
+
+
 @timeit
 def get_team_permissions(
     client: DockerHubClient,
@@ -49,8 +58,15 @@ def get_team_permissions(
 
     Docker Hub has no documented endpoint that lists a repository's team
     grants, so this reads the grant of every team on every repository, the
-    same way Docker's Terraform provider does. A 404 means no grant.
+    same way Docker's Terraform provider does. Only a JSON 404 from the API
+    means no grant: any other error, an unexpected grant body, or more than
+    `MAX_GRANT_LOOKUPS` lookups raises before repositories are loaded.
     """
+    lookups = len(raw_repos) * len(teams)
+    if lookups > MAX_GRANT_LOOKUPS:
+        raise DockerHubGrantError(
+            f"Reading team grants needs {lookups} lookups ({len(raw_repos)} repositories x {len(teams)} teams), over the limit of {MAX_GRANT_LOOKUPS}.",
+        )
     permissions: dict[str, dict[str, str]] = {}
     for repo in raw_repos:
         repo_id = _repo_id(repo)
@@ -59,12 +75,30 @@ def get_team_permissions(
             try:
                 grant = client.get(f"/v2/repositories/{repo_id}/groups/{team['id']}/")
             except requests.exceptions.HTTPError as e:
-                if e.response is not None and e.response.status_code == 404:
+                if is_api_not_found(e):
                     continue
                 raise
-            grants[team["id"]] = grant["permission"]
+            grants[team["id"]] = _validate_grant(grant, repo_id, team["id"])
         permissions[repo_id] = grants
+    if lookups and not any(permissions.values()):
+        logger.warning(
+            "Docker Hub reported no team grants on any of %s repositories for %s teams. Check that the credential can read repository groups.",
+            len(raw_repos),
+            len(teams),
+        )
     return permissions
+
+
+def _validate_grant(grant: Any, repo_id: str, team_id: str) -> str:
+    if (
+        not isinstance(grant, dict)
+        or str(grant.get("group_id")) != team_id
+        or grant.get("permission") not in _PERMISSION_FIELDS
+    ):
+        raise DockerHubGrantError(
+            f"Unexpected grant for team {team_id} on {repo_id}: {grant!r}.",
+        )
+    return grant["permission"]
 
 
 def transform(

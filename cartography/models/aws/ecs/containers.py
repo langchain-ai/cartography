@@ -231,28 +231,6 @@ class ECSContainerToGitHubContainerImageRel(CartographyRelSchema):
 
 
 @dataclass(frozen=True)
-class ECSContainerToDockerHubImageRelProperties(CartographyRelProperties):
-    lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
-
-
-@dataclass(frozen=True)
-class ECSContainerToDockerHubImageRel(CartographyRelSchema):
-    """
-    Matches containers to Docker Hub images by runtime digest (imageDigest).
-    """
-
-    target_node_label: str = "DockerHubImage"
-    target_node_matcher: TargetNodeMatcher = make_target_node_matcher(
-        {"digest": PropertyRef("imageDigest")}
-    )
-    direction: LinkDirection = LinkDirection.OUTWARD
-    rel_label: str = "HAS_IMAGE"
-    properties: ECSContainerToDockerHubImageRelProperties = (
-        ECSContainerToDockerHubImageRelProperties()
-    )
-
-
-@dataclass(frozen=True)
 class ECSContainerSchema(CartographyNodeSchema):
     """Representation of an AWS ECS [Container](https://docs.aws.amazon.com/AmazonECS/latest/APIReference/API_Container.html)"""
 
@@ -273,6 +251,5 @@ class ECSContainerSchema(CartographyNodeSchema):
             ECSContainerToGitLabContainerImageRel(),
             ECSContainerToGCPArtifactRegistryImageRel(),
             ECSContainerToGitHubContainerImageRel(),
-            ECSContainerToDockerHubImageRel(),
         ]
     )
