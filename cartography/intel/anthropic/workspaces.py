@@ -1,6 +1,7 @@
 import logging
 from typing import Any
 from typing import Tuple
+from urllib.parse import urlparse
 
 import neo4j
 import requests
@@ -14,6 +15,9 @@ from cartography.models.anthropic.workspace import AnthropicWorkspaceSchema
 from cartography.util import timeit
 
 logger = logging.getLogger(__name__)
+
+# Workspaces return inference_data_privacy only when this beta is requested.
+EFS_BETA = "efs-2026-10-01"
 
 
 @timeit
@@ -35,6 +39,7 @@ def sync(
         )
         return []
     common_job_parameters["ORG_ID"] = org_id
+    workspaces = transform(workspaces)
     for workspace in workspaces:
         workspace["users"] = []
         workspace["admins"] = []
@@ -58,9 +63,59 @@ def get(
     api_session: requests.Session,
     base_url: str,
 ) -> Tuple[str, list[dict[str, Any]]]:
-    return paginated_get(
-        api_session, f"{base_url}/organizations/workspaces", timeout=TIMEOUT
-    )
+    url = f"{base_url}/organizations/workspaces"
+    try:
+        return paginated_get(
+            api_session,
+            url,
+            timeout=TIMEOUT,
+            headers={"anthropic-beta": EFS_BETA},
+        )
+    except requests.HTTPError as e:
+        response = e.response
+        if (
+            response is None
+            or response.status_code not in (400, 403)
+            or urlparse(response.url).path != urlparse(url).path
+        ):
+            raise
+        logger.info(
+            "Anthropic workspaces request with beta %s was rejected (%s); "
+            "retrying without the beta header.",
+            EFS_BETA,
+            response.status_code,
+        )
+        return paginated_get(api_session, url, timeout=TIMEOUT)
+
+
+def transform(workspaces: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    result = []
+    for workspace in workspaces:
+        residency = workspace.get("data_residency") or {}
+        allowed_geos = residency.get("allowed_inference_geos")
+        privacy = workspace.get("inference_data_privacy") or {}
+        safeguards = privacy.get("safeguards_storage") or {}
+        transcripts = privacy.get("transcripts_storage") or {}
+        result.append(
+            {
+                **workspace,
+                "workspace_geo": residency.get("workspace_geo"),
+                "default_inference_geo": residency.get("default_inference_geo"),
+                "allowed_inference_geos": (
+                    [allowed_geos] if isinstance(allowed_geos, str) else allowed_geos
+                ),
+                "external_key_id": workspace.get("external_key_id"),
+                "user_profile_id": workspace.get("user_profile_id"),
+                "human_review": (privacy.get("human_review") or {}).get("type"),
+                "safeguards_storage": safeguards.get("type"),
+                "safeguards_external_storage_id": safeguards.get("external_storage_id"),
+                "transcripts_storage": transcripts.get("type"),
+                "transcripts_external_storage_id": transcripts.get(
+                    "external_storage_id"
+                ),
+            }
+        )
+    return result
 
 
 @timeit
