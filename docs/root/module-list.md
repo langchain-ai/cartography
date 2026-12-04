@@ -51,6 +51,7 @@ modules/openai/index
 modules/orca/index
 modules/opsgenie/index
 modules/pagerduty/index
+modules/pylon/index
 modules/railway/index
 modules/salesforce/index
 modules/scaleway/index
@@ -70,6 +71,7 @@ modules/syft/index
 modules/tailscale/index
 modules/tenable/index
 modules/trivy/index
+modules/trufflehog/index
 modules/ubuntu/index
 modules/vercel/index
 modules/wiz/index

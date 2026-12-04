@@ -134,6 +134,7 @@ TOP_LEVEL_MODULES: OrderedDict[str, Callable[..., None]] = OrderedDict(
             "cartography.intel.tailscale", "start_tailscale_ingestion"
         ),
         "jamf": _LazyStage("cartography.intel.jamf", "start_jamf_ingestion"),
+        "pylon": _LazyStage("cartography.intel.pylon", "start_pylon_ingestion"),
         "pagerduty": _LazyStage(
             "cartography.intel.pagerduty", "start_pagerduty_ingestion"
         ),
@@ -147,6 +148,9 @@ TOP_LEVEL_MODULES: OrderedDict[str, Callable[..., None]] = OrderedDict(
         "trivy": _LazyStage("cartography.intel.trivy", "start_trivy_ingestion"),
         "syft": _LazyStage("cartography.intel.syft", "start_syft_ingestion"),
         "aibom": _LazyStage("cartography.intel.aibom", "start_aibom_ingestion"),
+        "trufflehog": _LazyStage(
+            "cartography.intel.trufflehog", "start_trufflehog_ingestion"
+        ),
         # Must run after `github` so that the workflows, actions, and repositories
         # that findings attach to already exist.
         "zizmor": _LazyStage("cartography.intel.zizmor", "start_zizmor_ingestion"),
