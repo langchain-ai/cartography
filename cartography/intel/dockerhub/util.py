@@ -1,5 +1,6 @@
 import logging
 import time
+from collections.abc import Iterator
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -84,23 +85,24 @@ class DockerHubClient:
             response.raise_for_status()
             return response.json()
 
-    def get_paginated(
+    def iter_pages(
         self,
         path: str,
         params: dict[str, Any] | None = None,
-    ) -> list[dict[str, Any]]:
-        """Fetch every page of a listing, raising unless the pages are provably complete.
+    ) -> Iterator[list[dict[str, Any]]]:
+        """Yield each page of a listing, raising unless the pages are provably complete.
 
         Each `next` link must stay on the same origin and path as the first
         request and must not repeat. The listing is capped at `MAX_PAGES`
         pages, and the number of results must match the `count` (or `total`)
-        that Docker Hub reports.
+        that Docker Hub reports. The count check runs after the last page, so a
+        consumer that loads pages as they arrive raises before its cleanup.
         """
         first_url = self._url(path)
         expected = urlsplit(first_url)
-        results: list[dict[str, Any]] = []
         seen_urls: set[str] = set()
         expected_count: int | None = None
+        returned = 0
         next_url: str | None = first_url
         next_params: dict[str, Any] | None = {"page_size": _PAGE_SIZE, **(params or {})}
         pages = 0
@@ -123,21 +125,34 @@ class DockerHubClient:
                 raise DockerHubPaginationError(
                     f"{expected.path} changed its count from {expected_count} to {count} while paging.",
                 )
-            results.extend(page["results"])
+            results = page["results"]
             raw_next = page.get("next")
-            if not raw_next:
-                break
-            if not page["results"]:
+            if raw_next and not results:
                 raise DockerHubPaginationError(
                     f"{expected.path} returned an empty page with a next link.",
                 )
-            next_url = _validate_next_url(raw_next, expected, seen_urls)
-            next_params = None
-        if expected_count is not None and len(results) != expected_count:
-            raise DockerHubPaginationError(
-                f"{expected.path} reported {expected_count} results but returned {len(results)}.",
+            next_url = (
+                _validate_next_url(raw_next, expected, seen_urls) if raw_next else None
             )
-        return results
+            next_params = None
+            returned += len(results)
+            if expected_count is not None and returned > expected_count:
+                raise DockerHubPaginationError(
+                    f"{expected.path} reported {expected_count} results but returned more.",
+                )
+            yield results
+        if expected_count is not None and returned != expected_count:
+            raise DockerHubPaginationError(
+                f"{expected.path} reported {expected_count} results but returned {returned}.",
+            )
+
+    def get_paginated(
+        self,
+        path: str,
+        params: dict[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Collect a listing whose size is bounded, such as teams or access tokens."""
+        return [item for page in self.iter_pages(path, params) for item in page]
 
 
 def _page_count(page: dict[str, Any], path: str) -> int | None:

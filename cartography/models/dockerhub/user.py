@@ -17,7 +17,7 @@ from cartography.models.ontology.labels import USER_ACCOUNT
 class DockerHubUserNodeProperties(CartographyNodeProperties):
     id: PropertyRef = PropertyRef(
         "id",
-        description="Membership ID in the form `<organization>/<user ID>`. Each organization gets its own node, so syncing one organization never removes another's members.",
+        description="Membership ID in the form `<organization ID>/<user ID>`. Each organization gets its own node, so syncing one organization never removes another's members.",
     )
     lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
     user_id: PropertyRef = PropertyRef(

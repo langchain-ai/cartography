@@ -28,12 +28,11 @@ _SUB_RESOURCE_LABEL = "DockerHubOrganization"
 def sync(
     neo4j_session: neo4j.Session,
     org_id: str,
-    org_name: str,
     update_tag: int,
     repo_digests: dict[str, set[str]],
 ) -> None:
     workloads = get_workloads(neo4j_session, repo_digests)
-    container_links, function_links = transform(workloads, repo_digests, org_name)
+    container_links, function_links = transform(workloads, repo_digests, org_id)
     for schema, links in (
         (ContainerToDockerHubImageMatchLink(), container_links),
         (FunctionToDockerHubImageMatchLink(), function_links),
@@ -98,7 +97,7 @@ def docker_hub_repository(image: str | None) -> str | None:
 def transform(
     workloads: list[dict[str, Any]],
     repo_digests: dict[str, set[str]],
-    org_name: str,
+    org_id: str,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     container_links: list[dict[str, Any]] = []
     function_links: list[dict[str, Any]] = []
@@ -111,7 +110,7 @@ def transform(
         link = {
             "workload_id": workload["id"],
             "digest": workload["digest"],
-            "image_id": image_node_id(org_name, workload["digest"]),
+            "image_id": image_node_id(org_id, workload["digest"]),
         }
         if workload["is_container"]:
             container_links.append(link)

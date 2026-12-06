@@ -89,8 +89,15 @@ def _sync_both_orgs(neo4j_session, update_tag: int) -> None:
     _sync(neo4j_session, _second_org_responses(), update_tag, api.SECOND_ORG_NAME)
 
 
+ORG_IDS = {api.ORG_NAME: api.ORG_ID, api.SECOND_ORG_NAME: api.SECOND_ORG_ID}
+
+
 def _image_id(org_name: str, digest: str) -> str:
-    return f"{org_name}@{digest}"
+    return f"{ORG_IDS[org_name]}/{digest}"
+
+
+def _user_id(org_name: str, user_id: str) -> str:
+    return f"{ORG_IDS[org_name]}/{user_id}"
 
 
 def _can_access(neo4j_session) -> set[tuple[str, str]]:
@@ -136,21 +143,21 @@ def test_sync_dockerhub(neo4j_session):
         ["id", "username", "email", "role", "is_guest"],
     ) == {
         (
-            f"{api.ORG_NAME}/{MBURNS_ID}",
+            _user_id(api.ORG_NAME, MBURNS_ID),
             "mburns",
             "mburns@springfield.example",
             "Owner",
             False,
         ),
         (
-            f"{api.ORG_NAME}/1bc81efc176b54adbde66e59dbb056e9",
+            _user_id(api.ORG_NAME, "1bc81efc176b54adbde66e59dbb056e9"),
             "hsimpson",
             "hsimpson@springfield.example",
             "Member",
             False,
         ),
         (
-            f"{api.ORG_NAME}/2cd92f0d287c65bece77f6fa0cc167fa",
+            _user_id(api.ORG_NAME, "2cd92f0d287c65bece77f6fa0cc167fa"),
             "lsimpson",
             "lisa@contractor.example",
             "Member",
@@ -331,6 +338,61 @@ def test_sync_dockerhub_removes_stale_data_and_keeps_tokens_and_edges_when_denie
     assert _can_access(neo4j_session) == edges_before
 
 
+def test_denied_token_listing_keeps_edges_to_kept_repositories_and_drops_edges_to_removed_ones(
+    neo4j_session,
+):
+    # Arrange
+    neo4j_session.run("MATCH (n) DETACH DELETE n")
+    ci_push = "a7a5ef25-8889-43a0-8cc7-f2a94268e861"
+    pull_everything = "b8b6f036-9990-54b1-9dd8-03ba5379f972"
+    _sync(neo4j_session, api.responses(), TEST_UPDATE_TAG)
+    assert _can_access(neo4j_session) == {
+        (ci_push, BACKEND),
+        (pull_everything, BACKEND),
+        (pull_everything, SECRETS),
+    }
+    without_secrets = api.responses()
+    without_secrets[f"/v2/namespaces/{api.ORG_NAME}/repositories"] = {
+        **api.REPOSITORIES,
+        "count": 1,
+        "results": api.REPOSITORIES["results"][:1],
+    }
+    denied = dict(without_secrets)
+    del denied[f"/v2/orgs/{api.ORG_NAME}/access-tokens"]
+
+    # Act
+    _sync(neo4j_session, denied, TEST_UPDATE_TAG + 1)
+
+    # Assert
+    assert check_nodes(neo4j_session, "DockerHubRepository", ["id"]) == {(BACKEND,)}
+    assert check_nodes(
+        neo4j_session,
+        "DockerHubOrgAccessToken",
+        ["id", "lastupdated"],
+    ) == {(ci_push, TEST_UPDATE_TAG), (pull_everything, TEST_UPDATE_TAG)}
+    edges = neo4j_session.run(
+        "MATCH (t:DockerHubOrgAccessToken)-[r:CAN_ACCESS]->(repo:DockerHubRepository) "
+        "RETURN t.id AS token, repo.id AS repo, r.lastupdated AS lastupdated",
+    ).data()
+    assert {(e["token"], e["repo"], e["lastupdated"]) for e in edges} == {
+        (ci_push, BACKEND, TEST_UPDATE_TAG),
+        (pull_everything, BACKEND, TEST_UPDATE_TAG),
+    }
+
+    # Act
+    _sync(neo4j_session, without_secrets, TEST_UPDATE_TAG + 2)
+
+    # Assert
+    edges = neo4j_session.run(
+        "MATCH (t:DockerHubOrgAccessToken)-[r:CAN_ACCESS]->(repo:DockerHubRepository) "
+        "RETURN t.id AS token, repo.id AS repo, r.lastupdated AS lastupdated",
+    ).data()
+    assert {(e["token"], e["repo"], e["lastupdated"]) for e in edges} == {
+        (ci_push, BACKEND, TEST_UPDATE_TAG + 2),
+        (pull_everything, BACKEND, TEST_UPDATE_TAG + 2),
+    }
+
+
 def test_resyncing_one_org_never_removes_the_other_orgs_shared_users_or_images(
     neo4j_session,
 ):
@@ -354,9 +416,27 @@ def test_resyncing_one_org_never_removes_the_other_orgs_shared_users_or_images(
     _sync(neo4j_session, paths, TEST_UPDATE_TAG + 1)
 
     # Assert
-    users = check_nodes(neo4j_session, "DockerHubUser", ["id"])
-    assert (f"{api.ORG_NAME}/{MBURNS_ID}",) not in users
-    assert (f"{api.SECOND_ORG_NAME}/{MBURNS_ID}",) in users
+    users = check_nodes(
+        neo4j_session,
+        "DockerHubUser",
+        ["id", "user_id", "email", "role", "lastupdated"],
+    )
+    assert {u for u in users if u[1] == MBURNS_ID} == {
+        (
+            _user_id(api.SECOND_ORG_NAME, MBURNS_ID),
+            MBURNS_ID,
+            "mburns@shelbyville.example",
+            "Owner",
+            TEST_UPDATE_TAG,
+        ),
+    }
+    assert (
+        _user_id(api.ORG_NAME, "1bc81efc176b54adbde66e59dbb056e9"),
+        "1bc81efc176b54adbde66e59dbb056e9",
+        "hsimpson@springfield.example",
+        "Member",
+        TEST_UPDATE_TAG + 1,
+    ) in users
     assert check_rels(
         neo4j_session,
         "DockerHubUser",
@@ -365,8 +445,8 @@ def test_resyncing_one_org_never_removes_the_other_orgs_shared_users_or_images(
         "id",
         "MEMBER_OF",
     ) >= {
-        (f"{api.SECOND_ORG_NAME}/{MBURNS_ID}", "110"),
-        (f"{api.SECOND_ORG_NAME}/{MBURNS_ID}", "111"),
+        (_user_id(api.SECOND_ORG_NAME, MBURNS_ID), "110"),
+        (_user_id(api.SECOND_ORG_NAME, MBURNS_ID), "111"),
     }
     images = check_nodes(neo4j_session, "DockerHubImage", ["id"])
     assert (_image_id(api.ORG_NAME, api.SINGLE_DIGEST),) not in images
