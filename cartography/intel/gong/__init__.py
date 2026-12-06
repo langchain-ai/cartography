@@ -133,7 +133,7 @@ def sync(
             session,
             GongUserSchema(),
             (
-                _transform(tenant_id, user, "active")
+                {**_transform(tenant_id, user, "active"), "email": user.get("email")}
                 for page in client.users()
                 for user in page
             ),

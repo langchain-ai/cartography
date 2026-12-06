@@ -16,7 +16,7 @@ Inject the access token into an environment variable before each sync. Obtain or
 | `api:workspaces:read` | `GET /v2/workspaces` |
 | `api:permission-profile:read` | `GET /v2/all-permission-profiles` |
 
-You don't need any write, calls, transcript, recordings, or email-message scopes. Gong's user listing can return profile fields such as email addresses, but Cartography does not store them.
+You don't need any write, calls, transcript, recordings, email-message, or CRM scopes. Cartography stores the corporate login `emailAddress` from the user directory as a trimmed, lowercase `GongUser.email` and projects it to `_ont_email`. The ontology sync uses that value to link a matching canonical `User` to the `GongUser` with `HAS_ACCOUNT`. It does not ingest other personal fields or fetch email messages.
 
 ## Configure Cartography
 

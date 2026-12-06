@@ -12,6 +12,7 @@ import requests
 from cartography.intel.gong import sync
 from cartography.intel.gong.client import GongClient
 from cartography.intel.gong.client import GongReadError
+from cartography.intel.ontology.users import sync as sync_ontology_users
 from tests.integration.util import check_nodes
 from tests.integration.util import check_rels
 
@@ -166,20 +167,20 @@ def _assert_inventory(
 def test_sync_paginated_users_and_workspace_memberships(gong_graph, gong_http):
     # Arrange
     gong_http.replies = _inventory()
-    users = [{"id": str(i), "active": True} for i in range(1, 101)]
-    gong_http.replies[(_USERS, "")] = _users_page(users, total=102, cursor="page-2")
+    users = [{"id": str(i), "active": True} for i in range(1, 100)]
+    gong_http.replies[(_USERS, "")] = _users_page(users, total=101, cursor="page-2")
     gong_http.replies[(_USERS, "page-2")] = _users_page(
         [
             {
                 "id": "101",
                 "active": True,
-                "emailAddress": "synthetic@example.invalid",
+                "emailAddress": "\u00a0Synthetic@Example.INVALID\t",
                 "firstName": "Synthetic",
                 "lastName": "User",
             },
             {"id": "102", "active": False},
         ],
-        total=102,
+        total=101,
         page=1,
     )
 
@@ -190,7 +191,7 @@ def test_sync_paginated_users_and_workspace_memberships(gong_graph, gong_http):
     assert gong_http.calls == Counter({route: 1 for route in gong_http.replies})
     _assert_inventory(
         gong_graph,
-        users=[str(i) for i in range(1, 103)],
+        users=[str(i) for i in (*range(1, 100), 101, 102)],
         workspaces=["201", "202"],
         profiles=["201/301", "202/302", "202/303"],
         members=[
@@ -212,7 +213,11 @@ def test_sync_paginated_users_and_workspace_memberships(gong_graph, gong_http):
         ("tenant-a/202/303", "303", "Audit"),
     }
     assert check_nodes(gong_graph, "GongUser", ["id", "provider_id", "active"]) == {
-        (f"tenant-a/{i}", str(i), i != 102) for i in range(1, 103)
+        (f"tenant-a/{i}", str(i), i != 102) for i in (*range(1, 100), 101, 102)
+    }
+    assert check_nodes(gong_graph, "GongUser", ["email", "_ont_email"]) == {
+        ("synthetic@example.invalid", "synthetic@example.invalid"),
+        (None, None),
     }
     assert (
         gong_graph.run(
@@ -220,7 +225,7 @@ def test_sync_paginated_users_and_workspace_memberships(gong_graph, gong_http):
         MATCH (u:GongUser)
         WHERE any(key IN keys(u) WHERE NOT key IN [
             'id', 'provider_id', 'active', 'firstseen', 'lastupdated',
-            '_module_name', '_module_version', '_ont_source', '_ont_active'
+            '_module_name', '_module_version', '_ont_source', '_ont_active', 'email', '_ont_email'
         ])
         RETURN u.id
         """
@@ -248,6 +253,41 @@ def test_sync_paginated_users_and_workspace_memberships(gong_graph, gong_http):
         ).value()
         == ["GongPermissionProfile", "GongUser", "GongWorkspace"]
     )
+
+
+def test_ontology_links_gong_account_to_canonical_directory_user(gong_graph, gong_http):
+    # Arrange
+    gong_http.replies = _inventory()
+    gong_http.replies[(_USERS, "")] = _users_page(
+        [{"id": "101", "emailAddress": " GONG-LOGIN@example.invalid "}, {"id": "102"}]
+    )
+    _run_sync(gong_graph, _TENANT, 1)
+    directory_email = "Gong-Login@Example.invalid"
+    gong_graph.run(
+        "CREATE (:UserAccount {id: 'gong-test-directory-user', "
+        "_ont_source: 'gong-test-directory', _ont_email: $email})",
+        email=directory_email,
+    ).consume()
+    try:
+        # Act
+        sync_ontology_users(gong_graph, ["gong-test-directory"], 2, {"UPDATE_TAG": 2})
+
+        # Assert
+        assert check_rels(
+            gong_graph,
+            "User",
+            "id",
+            "GongUser",
+            "id",
+            "HAS_ACCOUNT",
+            rel_direction_right=True,
+        ) == {(directory_email, "tenant-a/101")}
+    finally:
+        gong_graph.run(
+            "MATCH (n) WHERE (n:UserAccount AND n.id = 'gong-test-directory-user') "
+            "OR (n:User AND n.id = $email) DETACH DELETE n",
+            email=directory_email,
+        ).consume()
 
 
 def test_empty_inventory_removes_only_the_resynced_tenant_resources(

@@ -17,6 +17,9 @@ class GongUserNodeProperties(CartographyNodeProperties):
     provider_id: PropertyRef = PropertyRef(
         "provider_id", extra_index=True, description="Gong user ID."
     )
+    email: PropertyRef = PropertyRef(
+        "email", extra_index=True, description="Trimmed, lowercase Gong login email."
+    )
     active: PropertyRef = PropertyRef(
         "active", description="Whether the Gong user is active."
     )
@@ -24,7 +27,7 @@ class GongUserNodeProperties(CartographyNodeProperties):
 
 @dataclass(frozen=True)
 class GongUserSchema(CartographyNodeSchema):
-    """A Gong account; without email, the generic `HAS_ACCOUNT` analysis does not link it to a canonical `User`."""
+    """A Gong account linked by normalized login email to a canonical `User` through `HAS_ACCOUNT`."""
 
     label: str = "GongUser"
     properties: GongUserNodeProperties = GongUserNodeProperties()

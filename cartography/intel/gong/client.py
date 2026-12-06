@@ -5,12 +5,15 @@ from typing import Any
 
 import requests
 
+from cartography.helpers import normalize_email_for_matching
+
 _GONG_ORIGIN = re.compile(
     r"(?:https://)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.api\.gong\.io)/?",
     re.IGNORECASE | re.ASCII,
 )
 _BEARER_TOKEN = re.compile(r"[A-Za-z0-9._~+/\-]+=*")
 _PROVIDER_ID = re.compile(r"[0-9]{1,20}")
+_LOGIN_EMAIL = re.compile(r"[^@\s\x00-\x1f\x7f]+@[^@\s\x00-\x1f\x7f]+")
 _USERS_PATH = "/v2/users"
 _USERS_PAGE_SIZE = 100
 _MAX_USER_PAGES = 1000
@@ -167,7 +170,8 @@ class GongClient:
                 or (total is not None and count != total)
                 or type(page_size) is not int
                 or page_size != len(rows)
-                or page_size != min(_USERS_PAGE_SIZE, count - len(seen_ids))
+                or page_size > min(_USERS_PAGE_SIZE, count - len(seen_ids))
+                or (page_size == 0 and count != 0)
                 or type(page_num) is not int
                 or page_num != page
             ):
@@ -195,7 +199,17 @@ class GongClient:
                     "Gong users response has a cursor after its final page"
                 )
 
-            yield _project_rows(rows, _USERS_PATH, seen_ids, ("active", bool))
+            users = _project_rows(rows, _USERS_PATH, seen_ids, ("active", bool))
+            for row, user in zip(rows, users, strict=True):
+                address = row.get("emailAddress")
+                email = (
+                    normalize_email_for_matching(address)
+                    if isinstance(address, str)
+                    else None
+                )
+                if email and _LOGIN_EMAIL.fullmatch(email):
+                    user["email"] = email
+            yield users
             if not more:
                 return
         raise GongReadError("Gong users response exceeds the page limit")

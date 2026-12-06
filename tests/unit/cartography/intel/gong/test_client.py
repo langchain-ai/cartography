@@ -24,11 +24,10 @@ def _response(payload, status=200, **headers):
     return response
 
 
-def _users_page(page, total, cursor=None):
-    start = page * 100
+def _users_page(page, total, cursor=None, *, start=None, size=100):
+    start = page * 100 if start is None else start
     rows = [
-        {"id": str(i), "active": False, "emailAddress": "discard@example.test"}
-        for i in range(start, min(start + 100, total))
+        {"id": str(i), "active": False} for i in range(start, min(start + size, total))
     ]
     records = {
         "totalRecords": total,
@@ -205,6 +204,61 @@ def test_users_streams_fixed_pages(client, transport):
     ]
 
 
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        ("\u00a0Login@Example.TEST\t", "login@example.test"),
+        ("", None),
+        (None, None),
+        (123, None),
+        ("not-an-address", None),
+        ("two words@example.test", None),
+        ("name@@example.test", None),
+    ],
+)
+def test_users_project_only_valid_login_email(client, transport, address, expected):
+    # Arrange
+    body = _users_page(0, 1)
+    body["users"][0].update(emailAddress=address, firstName="Discard")
+    transport.return_value = _response(body)
+
+    # Act
+    (users,) = client.users()
+
+    # Assert
+    assert users == [
+        {"id": "0", "active": False, **({"email": expected} if expected else {})}
+    ]
+
+
+def test_users_accepts_short_nonfinal_page(client, transport):
+    # Arrange
+    transport.side_effect = [
+        _response(_users_page(0, 3, "next", size=1)),
+        _response(_users_page(1, 3, start=1)),
+    ]
+
+    # Act
+    pages = list(client.users())
+
+    # Assert
+    assert [[user["id"] for user in page] for page in pages] == [["0"], ["1", "2"]]
+    assert transport.call_count == 2
+
+
+@pytest.mark.parametrize("keep_cursor", [False, True])
+def test_empty_continuation_page_is_incomplete(client, transport, keep_cursor):
+    # Arrange
+    first = _users_page(0, 2, "next", size=1)
+    second = _users_page(1, 2, "later" if keep_cursor else None)
+    transport.side_effect = [_response(first), _response(second)]
+
+    # Act and assert
+    with pytest.raises(GongReadError, match="inconsistent pagination"):
+        list(client.users())
+    assert transport.call_count == 2
+
+
 def test_explicit_empty_users_page(client, transport):
     # Arrange
     transport.return_value = _response(_users_page(0, 0))
@@ -233,12 +287,7 @@ def test_explicit_empty_users_page(client, transport):
             "currentPageNumber": 0,
             "cursor": None,
         },
-        {
-            "totalRecords": 2,
-            "currentPageSize": 1,
-            "currentPageNumber": 0,
-            "cursor": "short-page",
-        },
+        {"totalRecords": 0, "currentPageSize": 1, "currentPageNumber": 0},
     ],
 )
 def test_users_rejects_bad_initial_pagination(client, transport, records):

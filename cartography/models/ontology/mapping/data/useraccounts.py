@@ -1000,8 +1000,10 @@ USERACCOUNTS_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
         nodes=[
             OntologyNodeMapping(
                 node_label="GongUser",
-                eligible_for_source=False,
                 fields=[
+                    OntologyFieldMapping(
+                        ontology_field="email", node_field="email", required=True
+                    ),
                     OntologyFieldMapping(ontology_field="active", node_field="active"),
                 ],
             ),
