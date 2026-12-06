@@ -995,6 +995,18 @@ USERACCOUNTS_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
     "duo": duo_mapping,
     "github": github_mapping,
     "gitlab": gitlab_mapping,
+    "gong": OntologyMapping(
+        module_name="gong",
+        nodes=[
+            OntologyNodeMapping(
+                node_label="GongUser",
+                eligible_for_source=False,
+                fields=[
+                    OntologyFieldMapping(ontology_field="active", node_field="active"),
+                ],
+            ),
+        ],
+    ),
     "keycloak": keycloak_mapping,
     "salesforce": salesforce_mapping,
     "oci": oci_mapping,
