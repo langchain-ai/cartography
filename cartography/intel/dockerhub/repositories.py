@@ -41,6 +41,10 @@ def sync(
 
 @timeit
 def get(client: DockerHubClient, org_name: str) -> list[dict[str, Any]]:
+    """Collect every repository, because grant lookups, tags, and token links all need the full list.
+
+    `MAX_GRANT_LOOKUPS` bounds how many repositories a sync with teams accepts.
+    """
     return client.get_paginated(f"/v2/namespaces/{org_name}/repositories")
 
 

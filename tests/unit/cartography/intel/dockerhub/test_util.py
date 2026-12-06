@@ -290,3 +290,30 @@ def test_get_refuses_absolute_urls_on_another_origin():
     with pytest.raises(DockerHubPaginationError):
         client.get("https://evil.example/v2/orgs/springfield")
     assert session.requested_urls == []
+
+
+def test_iter_pages_yields_each_page_before_fetching_the_next_and_checks_count_last():
+    # Arrange
+    session = ScriptedSession(
+        [
+            _response(200, _page([{"id": 1}], f"{MEMBERS_URL}?page=2", count=3)),
+            _response(200, _page([{"id": 2}], None, count=3)),
+        ],
+    )
+    client = _client(session)
+    pages = client.iter_pages(MEMBERS_PATH)
+
+    # Act
+    first = next(pages)
+
+    # Assert
+    assert first == [{"id": 1}]
+    assert session.requested_urls == [MEMBERS_URL]
+
+    # Act
+    second = next(pages)
+
+    # Assert
+    assert second == [{"id": 2}]
+    with pytest.raises(DockerHubPaginationError, match="reported 3 results"):
+        next(pages)

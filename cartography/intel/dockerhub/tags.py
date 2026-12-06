@@ -1,3 +1,4 @@
+from collections.abc import Iterator
 from typing import Any
 
 import neo4j
@@ -23,20 +24,35 @@ def sync(
     update_tag: int,
     common_job_parameters: dict[str, Any],
     repos: list[dict[str, Any]],
-    org_name: str,
 ) -> dict[str, set[str]]:
-    """Sync tags and images, and return the digests that each repository holds."""
-    raw_tags = get(client, repos)
-    images = transform_images(raw_tags, org_name)
-    tags = transform_tags(raw_tags, org_name)
-    load_images(neo4j_session, images, org_id, update_tag)
-    load_tags(neo4j_session, tags, org_id, update_tag)
+    """Load tags and images one page at a time, and return the digests that each repository holds.
+
+    Cleanup runs only after every page of every repository has loaded.
+    """
+    repo_digests: dict[str, set[str]] = {}
+    for repo in repos:
+        digests = repo_digests.setdefault(repo["id"], set())
+        for page in get(client, repo):
+            raw_tags = {repo["id"]: page}
+            load_images(
+                neo4j_session,
+                transform_images(raw_tags, org_id),
+                org_id,
+                update_tag,
+            )
+            load_tags(
+                neo4j_session,
+                transform_tags(raw_tags, org_id),
+                org_id,
+                update_tag,
+            )
+            digests.update(repository_digests(raw_tags)[repo["id"]])
     cleanup(neo4j_session, common_job_parameters)
-    return repository_digests(raw_tags)
+    return repo_digests
 
 
-def image_node_id(org_name: str, digest: str) -> str:
-    return f"{org_name}@{digest}"
+def image_node_id(org_id: str, digest: str) -> str:
+    return f"{org_id}/{digest}"
 
 
 def repository_digests(
@@ -53,18 +69,13 @@ def repository_digests(
     return digests
 
 
-@timeit
 def get(
     client: DockerHubClient,
-    repos: list[dict[str, Any]],
-) -> dict[str, list[dict[str, Any]]]:
-    """Map each repository path to its tags."""
-    return {
-        repo["id"]: client.get_paginated(
-            f"/v2/namespaces/{repo['namespace']}/repositories/{repo['name']}/tags",
-        )
-        for repo in repos
-    }
+    repo: dict[str, Any],
+) -> Iterator[list[dict[str, Any]]]:
+    return client.iter_pages(
+        f"/v2/namespaces/{repo['namespace']}/repositories/{repo['name']}/tags",
+    )
 
 
 def _is_manifest_list(tag: dict[str, Any]) -> bool:
@@ -85,7 +96,7 @@ def _platform_images(tag: dict[str, Any]) -> list[dict[str, Any]]:
 
 def transform_images(
     raw_tags: dict[str, list[dict[str, Any]]],
-    org_name: str,
+    org_id: str,
 ) -> list[dict[str, Any]]:
     images: dict[str, dict[str, Any]] = {}
     for tags in raw_tags.values():
@@ -146,13 +157,12 @@ def transform_images(
                     "child_image_digests": None,
                 }
     for image in images.values():
-        image["id"] = image_node_id(org_name, image["digest"])
+        image["id"] = image_node_id(org_id, image["digest"])
         image["child_image_ids"] = (
             None
             if image["child_image_digests"] is None
             else [
-                image_node_id(org_name, digest)
-                for digest in image["child_image_digests"]
+                image_node_id(org_id, digest) for digest in image["child_image_digests"]
             ]
         )
     return sorted(
@@ -163,7 +173,7 @@ def transform_images(
 
 def transform_tags(
     raw_tags: dict[str, list[dict[str, Any]]],
-    org_name: str,
+    org_id: str,
 ) -> list[dict[str, Any]]:
     return [
         {
@@ -172,7 +182,7 @@ def transform_tags(
             "repository_id": repo_id,
             "digest": tag.get("digest"),
             "image_id": (
-                image_node_id(org_name, tag["digest"]) if tag.get("digest") else None
+                image_node_id(org_id, tag["digest"]) if tag.get("digest") else None
             ),
             "media_type": tag.get("media_type"),
             "tag_status": tag.get("tag_status"),
@@ -187,6 +197,7 @@ def transform_tags(
     ]
 
 
+@timeit
 def load_images(
     neo4j_session: neo4j.Session,
     images: list[dict[str, Any]],
@@ -202,6 +213,7 @@ def load_images(
     )
 
 
+@timeit
 def load_tags(
     neo4j_session: neo4j.Session,
     tags: list[dict[str, Any]],

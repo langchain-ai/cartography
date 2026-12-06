@@ -1,3 +1,5 @@
+from collections.abc import Iterable
+from collections.abc import Iterator
 from typing import Any
 
 import neo4j
@@ -19,16 +21,26 @@ def sync(
     common_job_parameters: dict[str, Any],
     teams: list[dict[str, Any]],
 ) -> None:
-    raw_members = get(client, org_name)
     team_memberships = get_team_memberships(client, org_name, teams)
-    members = transform(raw_members, team_memberships, org_name)
-    load_members(neo4j_session, members, org_id, update_tag)
+    load_members(
+        neo4j_session,
+        (
+            member
+            for page in get(client, org_name)
+            for member in transform(page, team_memberships, org_id)
+        ),
+        org_id,
+        update_tag,
+    )
     cleanup(neo4j_session, common_job_parameters)
 
 
-@timeit
-def get(client: DockerHubClient, org_name: str) -> list[dict[str, Any]]:
-    return client.get_paginated(f"/v2/orgs/{org_name}/members")
+def get(client: DockerHubClient, org_name: str) -> Iterator[list[dict[str, Any]]]:
+    return client.iter_pages(f"/v2/orgs/{org_name}/members")
+
+
+def member_node_id(org_id: str, user_id: str) -> str:
+    return f"{org_id}/{user_id}"
 
 
 @timeit
@@ -40,22 +52,22 @@ def get_team_memberships(
     """Map each member's username to the IDs of the teams they belong to."""
     memberships: dict[str, list[str]] = {}
     for team in teams:
-        team_members = client.get_paginated(
+        for page in client.iter_pages(
             f"/v2/orgs/{org_name}/groups/{team['name']}/members",
-        )
-        for member in team_members:
-            memberships.setdefault(member["username"], []).append(team["id"])
+        ):
+            for member in page:
+                memberships.setdefault(member["username"], []).append(team["id"])
     return memberships
 
 
 def transform(
     raw_members: list[dict[str, Any]],
     team_memberships: dict[str, list[str]],
-    org_name: str,
+    org_id: str,
 ) -> list[dict[str, Any]]:
     return [
         {
-            "id": f"{org_name}/{member['id']}",
+            "id": member_node_id(org_id, member["id"]),
             "user_id": member["id"],
             "username": member["username"],
             "email": member.get("email") or member.get("primary_email") or None,
@@ -73,9 +85,10 @@ def transform(
     ]
 
 
+@timeit
 def load_members(
     neo4j_session: neo4j.Session,
-    members: list[dict[str, Any]],
+    members: Iterable[dict[str, Any]],
     org_id: str,
     update_tag: int,
 ) -> None:

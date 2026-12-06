@@ -73,12 +73,10 @@ def start_dockerhub_ingestion(neo4j_session: neo4j.Session, config: Config) -> N
         update_tag,
         common_job_parameters,
         repos,
-        org_name,
     )
     cartography.intel.dockerhub.workload_images.sync(
         neo4j_session,
         org["id"],
-        org_name,
         update_tag,
         repo_digests,
     )

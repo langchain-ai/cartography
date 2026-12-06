@@ -18,7 +18,7 @@ def test_transform_images_excludes_attestations_and_orders_children_first():
     }
 
     # Act
-    images = tags.transform_images(raw_tags, api.ORG_NAME)
+    images = tags.transform_images(raw_tags, api.ORG_ID)
 
     # Assert
     by_digest = {image["digest"]: image for image in images}
@@ -33,7 +33,7 @@ def test_transform_images_excludes_attestations_and_orders_children_first():
     )
     assert images[-1]["digest"] == api.INDEX_DIGEST
     assert by_digest[api.INDEX_DIGEST]["child_image_ids"] == sorted(
-        [f"{api.ORG_NAME}@{api.AMD64_DIGEST}", f"{api.ORG_NAME}@{api.ARM64_DIGEST}"],
+        [f"{api.ORG_ID}/{api.AMD64_DIGEST}", f"{api.ORG_ID}/{api.ARM64_DIGEST}"],
     )
 
 

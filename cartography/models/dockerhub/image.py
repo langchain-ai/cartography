@@ -18,7 +18,7 @@ from cartography.models.ontology.labels import IMAGE_MANIFEST_LIST
 class DockerHubImageNodeProperties(CartographyNodeProperties):
     id: PropertyRef = PropertyRef(
         "id",
-        description="`<organization>@<digest>`. Each organization gets its own node for a digest, so syncing one organization never removes another's images.",
+        description="`<organization ID>/<digest>`. Each organization gets its own node for a digest, so syncing one organization never removes another's images.",
     )
     lastupdated: PropertyRef = PropertyRef("lastupdated", set_in_kwargs=True)
     digest: PropertyRef = PropertyRef(
