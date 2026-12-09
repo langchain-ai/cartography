@@ -371,6 +371,12 @@ class Config:
     :type tailscale_oauth_client_secret: str
     :param tailscale_oauth_client_secret: Tailscale OAuth client secret.
         Optional.
+    :type gong_token: str
+    :param gong_token: Scoped Gong OAuth access token. Optional.
+    :type gong_tenant_id: str
+    :param gong_tenant_id: Stable identifier for the Gong company. Optional.
+    :type gong_base_url: str
+    :param gong_base_url: Company API base URL from Gong OAuth. Optional.
     :type vercel_token: str
     :param vercel_token: Vercel API token. Optional.
     :type vercel_team_id: str
@@ -982,6 +988,9 @@ class Config:
         trufflehog_source: str | None = None,
         baseten_api_key: str | None = None,
         baseten_skip_cleanup: bool = False,
+        gong_token=None,
+        gong_tenant_id=None,
+        gong_base_url=None,
     ):
         self.neo4j_uri = neo4j_uri
         self.neo4j_user = neo4j_user
@@ -1156,6 +1165,9 @@ class Config:
         self.tailscale_base_url = tailscale_base_url
         self.tailscale_oauth_client_id = tailscale_oauth_client_id
         self.tailscale_oauth_client_secret = tailscale_oauth_client_secret
+        self.gong_token = gong_token
+        self.gong_tenant_id = gong_tenant_id
+        self.gong_base_url = gong_base_url
         self.vercel_token = vercel_token
         self.vercel_team_id = vercel_team_id
         self.vercel_base_url = vercel_base_url

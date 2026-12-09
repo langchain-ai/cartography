@@ -111,6 +111,7 @@ PANEL_WORKOS = "WorkOS Options"
 PANEL_ZOOM = "Zoom Options"
 PANEL_JUMPCLOUD = "JumpCloud Options"
 PANEL_SOCKETDEV = "Socket.dev Options"
+PANEL_GONG = "Gong Options"
 PANEL_VERCEL = "Vercel Options"
 PANEL_SUPABASE = "Supabase Options"
 PANEL_NEON = "Neon Options"
@@ -193,6 +194,7 @@ MODULE_PANELS = {
     "subimage": PANEL_SUBIMAGE,
     "spacelift": PANEL_SPACELIFT,
     "workos": PANEL_WORKOS,
+    "gong": PANEL_GONG,
     "vercel": PANEL_VERCEL,
     "supabase": PANEL_SUPABASE,
     "neon": PANEL_NEON,
@@ -3232,6 +3234,33 @@ class CLI:
                     hidden=PANEL_WORKOS not in visible_panels,
                 ),
             ] = None,
+            gong_token_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--gong-token-env-var",
+                    help="Environment variable name containing a Gong OAuth access token.",
+                    rich_help_panel=PANEL_GONG,
+                    hidden=PANEL_GONG not in visible_panels,
+                ),
+            ] = None,
+            gong_tenant_id: Annotated[
+                str | None,
+                typer.Option(
+                    "--gong-tenant-id",
+                    help="Stable, unique slug for this Gong company in the graph.",
+                    rich_help_panel=PANEL_GONG,
+                    hidden=PANEL_GONG not in visible_panels,
+                ),
+            ] = None,
+            gong_base_url: Annotated[
+                str | None,
+                typer.Option(
+                    "--gong-base-url",
+                    help="Company API base URL returned by Gong OAuth.",
+                    rich_help_panel=PANEL_GONG,
+                    hidden=PANEL_GONG not in visible_panels,
+                ),
+            ] = None,
             # =================================================================
             # Vercel Options
             # =================================================================
@@ -4026,6 +4055,10 @@ class CLI:
                     tailscale_oauth_client_secret_env_var,
                 )
 
+            gong_token = (
+                os.environ.get(gong_token_env_var) if gong_token_env_var else None
+            )
+
             # Read Vercel token
             vercel_token = None
             if vercel_token_env_var:
@@ -4672,6 +4705,9 @@ class CLI:
                 tailscale_base_url=tailscale_base_url,
                 tailscale_oauth_client_id=tailscale_oauth_client_id,
                 tailscale_oauth_client_secret=tailscale_oauth_client_secret,
+                gong_token=gong_token,
+                gong_tenant_id=gong_tenant_id,
+                gong_base_url=gong_base_url,
                 vercel_token=vercel_token,
                 vercel_team_id=vercel_team_id,
                 vercel_base_url=vercel_base_url,

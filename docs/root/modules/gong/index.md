@@ -1,0 +1,6 @@
+# Gong
+
+```{toctree}
+config
+schema
+```

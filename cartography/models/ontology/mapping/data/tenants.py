@@ -1059,6 +1059,27 @@ TENANTS_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
     "microsoft": entra_mapping,
     "gcp": gcp_mapping,
     "github": github_mapping,
+    "gong": OntologyMapping(
+        module_name="gong",
+        nodes=[
+            OntologyNodeMapping(
+                node_label="GongTenant",
+                fields=[
+                    OntologyFieldMapping(
+                        ontology_field="name", node_field="id", required=True
+                    ),
+                ],
+            ),
+            OntologyNodeMapping(
+                node_label="GongWorkspace",
+                fields=[
+                    OntologyFieldMapping(
+                        ontology_field="name", node_field="name", required=True
+                    ),
+                ],
+            ),
+        ],
+    ),
     "googleworkspace": googleworkspace_mapping,
     "keycloak": keycloak_mapping,
     "salesforce": salesforce_mapping,
