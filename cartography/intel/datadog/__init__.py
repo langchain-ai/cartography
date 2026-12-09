@@ -11,6 +11,7 @@ from cartography.config import Config
 from cartography.intel.datadog import authn_mappings
 from cartography.intel.datadog import cloud_integrations
 from cartography.intel.datadog import credentials
+from cartography.intel.datadog import data_governance
 from cartography.intel.datadog import organization
 from cartography.intel.datadog import roles
 from cartography.intel.datadog import teams
@@ -203,3 +204,6 @@ def start_datadog_ingestion(neo4j_session: neo4j.Session, config: Config) -> Non
     for source, _ in transformed:
         if source.cleanup is not None:
             source.cleanup(neo4j_session, common_job_parameters)
+    if config.datadog_data_governance:
+        governance = data_governance.read(api_session, base_url)
+        data_governance.load_and_cleanup(neo4j_session, governance, org_id, update_tag)

@@ -57,7 +57,7 @@ organization's sync before writing nodes or relationships. See
 
 ## Optional permissions
 
-Each optional source needs its own permission. Grant only the ones you want
+Each optional access-governance source needs its own permission. Grant only the ones you want
 to sync:
 
 | API endpoint | Cartography data | Permission and scope |
@@ -85,6 +85,28 @@ read stops the organization's sync before any write, as for a required read.
 Don't grant `service_account_write`, `api_keys_write`, or any other write
 permission. Cartography never needs one.
 
+## Optional data governance
+
+Add `--datadog-data-governance` to the Datadog command to read log routing,
+index retention, and Sensitive Data Scanner configuration. This flag is off
+by default and doesn't change the permissions needed for access governance.
+Grant only these additional role permissions and credential scopes:
+
+| Documented GET endpoint | Permission and scope |
+| --- | --- |
+| [`/api/v2/logs/config/custom-destinations`](https://docs.datadoghq.com/api/latest/logs-custom-destinations/get-all-custom-destinations/) | `logs_read_config` (don't grant `logs_read_data`) |
+| [`/api/v2/logs/config/archives`](https://docs.datadoghq.com/api/latest/logs-archives/get-all-archives/) | `logs_read_archives` |
+| [`/api/v2/logs/config/archive-order`](https://docs.datadoghq.com/api/latest/logs-archives/get-archive-order/) | `logs_read_config` |
+| [`/api/v1/logs/config/indexes`](https://docs.datadoghq.com/api/latest/logs-indexes/get-all-indexes/) and [`/api/v1/logs/config/index-order`](https://docs.datadoghq.com/api/latest/logs-indexes/get-indexes-order/) | `logs_read_config` |
+| [`/api/v2/sensitive-data-scanner/config`](https://docs.datadoghq.com/api/latest/sensitive-data-scanner/list-scanning-groups/) | `data_scanner_read` |
+
+Datadog returns full configuration objects from these GETs. Cartography
+projects only the fields listed in [Coverage](coverage.md#data-governance).
+It doesn't request logs, samples, or any write permission. If a data-governance
+read fails or returns incomplete configuration, Cartography warns and skips
+writes and cleanup for that source. Access governance and other healthy
+data-governance sources still sync.
+
 ## Configure Cartography
 
 | CLI option | Description |
@@ -92,6 +114,7 @@ permission. Cartography never needs one.
 | `--datadog-app-key-env-var` | Name of the environment variable that holds the application key or service access token. If you omit this option or the variable is unset or empty, Cartography logs an info message and skips Datadog. |
 | `--datadog-api-key-env-var` | Name of the environment variable that holds the API key. Required with an application key. Omit it with an access token. |
 | `--datadog-site` | Datadog site of the organization. Defaults to `datadoghq.com`. Other values include `us3.datadoghq.com`, `us5.datadoghq.com`, `datadoghq.eu`, `ap1.datadoghq.com`, and `ddog-gov.com`. A value that starts with `https://` is used as the API base URL. |
+| `--datadog-data-governance` | Sync optional log-routing, retention, and Sensitive Data Scanner configuration. Off by default. |
 
 ## Run Cartography
 
@@ -135,7 +158,8 @@ organization, so one organization's sync never deletes another's nodes.
   cleaning up. Rerun the sync.
 - **`429`**: Datadog rate limits each endpoint per organization. Cartography
   retries throttled and `5xx` responses with exponential backoff and fails the
-  sync without cleanup if retries run out.
+  access-governance sync without cleanup if retries run out. For an opt-in
+  data-governance read, only the affected source is skipped.
 
 ## References
 
