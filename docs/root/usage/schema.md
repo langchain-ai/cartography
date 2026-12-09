@@ -45,6 +45,7 @@ Cartography metadata schema, which is attached here to keep it out of the orphan
 - [Databricks](../modules/databricks/schema.md)
 - [Digitalocean](../modules/digitalocean/schema.md)
 - [Docker Scout](../modules/docker_scout/schema.md)
+- [Docker Hub](../modules/dockerhub/schema.md)
 - [Duo](../modules/duo/schema.md)
 - [Fireworks AI](../modules/fireworks/schema.md)
 - [GCP](../modules/gcp/schema.md)

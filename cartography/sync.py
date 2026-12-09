@@ -97,6 +97,9 @@ TOP_LEVEL_MODULES: OrderedDict[str, Callable[..., None]] = OrderedDict(
         ),
         "github": _LazyStage("cartography.intel.github", "start_github_ingestion"),
         "gitlab": _LazyStage("cartography.intel.gitlab", "start_gitlab_ingestion"),
+        "dockerhub": _LazyStage(
+            "cartography.intel.dockerhub", "start_dockerhub_ingestion"
+        ),
         "bitbucket": _LazyStage(
             "cartography.intel.bitbucket", "start_bitbucket_ingestion"
         ),

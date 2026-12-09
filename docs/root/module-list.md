@@ -23,6 +23,7 @@ modules/cve_metadata/index
 modules/databricks/index
 modules/digitalocean/index
 modules/docker_scout/index
+modules/dockerhub/index
 modules/duo/index
 modules/fireworks/index
 modules/gcp/index

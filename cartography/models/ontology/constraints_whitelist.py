@@ -103,6 +103,12 @@ from cartography.models.azure.function_app import (
 from cartography.models.azure.function_app import (
     AzureFunctionAppToGitLabContainerImageRel,
 )
+from cartography.models.dockerhub.workload_image import (
+    ContainerToDockerHubImageMatchLink,
+)
+from cartography.models.dockerhub.workload_image import (
+    FunctionToDockerHubImageMatchLink,
+)
 from cartography.models.duo.user import DuoGroupToDuoUserRel
 from cartography.models.gcp.cloudrun.job import CloudRunJobToServiceAccountRel
 from cartography.models.gcp.cloudrun.job_container import (
@@ -386,6 +392,8 @@ LEGACY_REL_WHITELIST: frozenset[type] = frozenset(
         # by the RESOLVED_IMAGE_JOBS analysis jobs (resolving manifest lists to the
         # concrete single-platform image). Both coexist, so HAS_IMAGE is whitelisted as a
         # distinct semantic rather than a violation of RESOLVED_IMAGE.
+        ContainerToDockerHubImageMatchLink,
+        FunctionToDockerHubImageMatchLink,
         KubernetesContainerToECRImageRel,
         KubernetesContainerToGitLabContainerImageRel,
         KubernetesContainerToGCPArtifactRegistryImageRel,
