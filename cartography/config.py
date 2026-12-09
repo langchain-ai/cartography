@@ -500,6 +500,7 @@ class Config:
     :param datadog_app_key: Datadog application key or service access token. Optional.
     :type datadog_site: str
     :param datadog_site: Datadog site, for example datadoghq.com or datadoghq.eu. Optional.
+    :param datadog_data_governance: Whether to read Datadog data governance configuration.
     :type databricks_workspace_url: str
     :param databricks_workspace_url: Databricks workspace URL, e.g. https://dbc-xxxx.cloud.databricks.com. Optional.
     :type databricks_token: str
@@ -1017,6 +1018,7 @@ class Config:
         datadog_api_key: str | None = None,
         datadog_app_key: str | None = None,
         datadog_site: str | None = None,
+        datadog_data_governance: bool = False,
         hex_api_token: str | None = None,
         hex_workspace_id: str | None = None,
         hex_api_url: str | None = None,
@@ -1265,6 +1267,7 @@ class Config:
         self.datadog_api_key = datadog_api_key
         self.datadog_app_key = datadog_app_key
         self.datadog_site = datadog_site
+        self.datadog_data_governance = datadog_data_governance
         self.databricks_workspace_url = databricks_workspace_url
         self.databricks_token = databricks_token
         self.databricks_client_id = databricks_client_id
