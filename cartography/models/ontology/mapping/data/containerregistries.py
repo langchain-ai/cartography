@@ -99,6 +99,26 @@ scaleway_mapping = OntologyMapping(
     ],
 )
 
+azure_mapping = OntologyMapping(
+    module_name="azure",
+    nodes=[
+        OntologyNodeMapping(
+            node_label="AzureContainerRegistryRepository",
+            fields=[
+                OntologyFieldMapping(
+                    ontology_field="name",
+                    node_field="name",
+                    required=True,
+                ),
+                OntologyFieldMapping(ontology_field="uri", node_field="uri"),
+                OntologyFieldMapping(ontology_field="location", node_field="location"),
+                # _ont_created_at / _ont_size_bytes: the repository listing
+                # reports neither.
+            ],
+        ),
+    ],
+)
+
 dockerhub_mapping = OntologyMapping(
     module_name="dockerhub",
     nodes=[
@@ -123,9 +143,11 @@ dockerhub_mapping = OntologyMapping(
     ],
 )
 
+
 CONTAINERREGISTRIES_ONTOLOGY_MAPPING: dict[str, OntologyMapping] = {
     "dockerhub": dockerhub_mapping,
     "aws": aws_mapping,
+    "azure": azure_mapping,
     "gcp": gcp_mapping,
     "gitlab": gitlab_mapping,
     "scaleway": scaleway_mapping,
