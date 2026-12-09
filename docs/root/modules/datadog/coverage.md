@@ -61,8 +61,8 @@ collecting resources or findings from those projects.
 
 ## Sync safety
 
-Cartography reads and transforms every source before writing or cleaning up
-the organization. A denied or failed required read, including a request
+Cartography reads and transforms every access-governance source before
+writing or cleaning up the organization. A denied or failed required read, including a request
 timeout, leaves that organization's existing nodes and relationships intact.
 This is a guarantee about provider reads, not a rollback of graph writes.
 
@@ -72,7 +72,7 @@ This is a guarantee about provider reads, not a rollback of graph writes.
   `404`, Cartography skips that source's writes and cleanup, so its existing
   nodes and relationships are not pruned by that source. Deleting a team
   after a successful teams read still removes its incident edges. Any other failure of an optional
-  read stops the whole organization's sync before any write. Access tokens
+  access-governance read stops the whole organization's sync before any write. Access tokens
   sync only after application keys read successfully, which confirms that
   the token listing covers the whole organization.
 - **Listings**: Cartography reads up to 100 items per request. If Datadog
@@ -130,3 +130,46 @@ API limits:
 - **Identity correlation**: Without email addresses, a Datadog user can't be
   matched to the same person in other modules. Resolve a user ID to a person
   in Datadog itself.
+
+## Data governance
+
+This opt-in inventory adds four node types. Each organization owns its own
+nodes through RESOURCE relationships. IDs include the organization, node
+label, and provider ID, so an ID reused by a different source or
+organization doesn't collide.
+
+| Node | Configuration collected |
+| --- | --- |
+| DatadogLogDestination | Opaque destination ID, enabled state, forwarder type. |
+| DatadogLogArchive | Opaque archive ID, storage provider type, zero-based order. The API doesn't report archive retention or an enabled flag; the storage provider controls retention. |
+| DatadogLogIndex | SHA-256 digest of the index name, Standard Tier retention, total Standard and Flex Tier retention when reported, zero-based order. Cartography doesn't store the index name or infer retention from missing values. |
+| DatadogScanningGroup | Opaque group ID, enabled state, products, configured and individually enabled rule counts, and distinct replacement modes on individually enabled rules. This describes configuration, not observed scan coverage or effectiveness. It doesn't include Agent Observability scanning groups. |
+
+The connector discards URLs, bucket and integration details, credentials,
+filters and queries, scanner patterns and attribute paths, samples, keyword
+and suppression values, and replacement text. It never requests telemetry.
+
+Each API response is bounded to 8 MiB of decoded JSON and each consumed list
+to 10,000 items. These GETs don't have pagination parameters, and redirects
+aren't followed. Archive and index reads each require a matching order list
+before either can update its nodes. Scanner group and rule references must
+match the included objects. A Scanner configuration with no group references
+or included objects is treated as empty. A successful empty listing can
+remove an organization's nodes for that source. Any denied, failed, or
+incomplete data-governance read skips writes and cleanup for that source,
+leaving its existing graph data unchanged. Access governance and other
+healthy data-governance sources still sync. Disabling the flag leaves
+previously collected governance nodes unchanged.
+
+If Datadog reports no archive destination, Cartography leaves the storage
+provider type unset. Unrecognized product, forwarder, archive storage, and
+replacement types are stored as `unknown`, never as the raw value. An empty,
+non-string, or overlong type makes the source incomplete.
+
+Posture exclusions, SIEM suppressions, notification egress, and per-resource
+restrictions aren't part of this inventory.
+
+Use a credential that can see all archives you intend to inventory. Datadog
+can restrict archive access by role. The list/order comparison detects a
+visibility mismatch between those responses, but can't detect an archive
+omitted by both responses.

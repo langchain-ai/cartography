@@ -2309,6 +2309,15 @@ class CLI:
                     hidden=PANEL_DATADOG not in visible_panels,
                 ),
             ] = "datadoghq.com",
+            datadog_data_governance: Annotated[
+                bool,
+                typer.Option(
+                    "--datadog-data-governance",
+                    help="Read Datadog log routing, retention, and scanning configuration.",
+                    rich_help_panel=PANEL_DATADOG,
+                    hidden=PANEL_DATADOG not in visible_panels,
+                ),
+            ] = False,
             # =================================================================
             # Databricks Options
             # =================================================================
@@ -4784,6 +4793,7 @@ class CLI:
                 datadog_api_key=datadog_api_key,
                 datadog_app_key=datadog_app_key,
                 datadog_site=datadog_site,
+                datadog_data_governance=datadog_data_governance,
                 databricks_workspace_url=databricks_workspace_url,
                 databricks_token=databricks_token,
                 databricks_client_id=databricks_client_id,

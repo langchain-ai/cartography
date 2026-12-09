@@ -31,10 +31,9 @@ class DatadogOrganizationSchema(CartographyNodeSchema):
     """A Datadog organization, read from `GET /api/v2/current_user`.
 
     The organization is the tenant for every other Datadog node. Cartography
-    reads only access governance data: users, service accounts, roles,
-    permissions, teams, SAML mappings, credential metadata, and cloud
-    integrations. It never stores secret values or logs, and it never writes
-    to Datadog.
+    reads access governance and, when enabled, log routing, retention, and
+    scanning configuration. It never stores secret values or logs, and it
+    never writes to Datadog.
     """
 
     label: str = "DatadogOrganization"
