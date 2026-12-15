@@ -80,6 +80,7 @@ PANEL_OPENAI = "OpenAI Options"
 PANEL_ANTHROPIC = "Anthropic Options"
 PANEL_FIREWORKS = "Fireworks AI Options"
 PANEL_HEX = "Hex Options"
+PANEL_PARALLEL = "Parallel Options"
 PANEL_FIVETRAN = "Fivetran Options"
 PANEL_PYLON = "Pylon Options"
 PANEL_BASETEN = "Baseten Options"
@@ -169,6 +170,7 @@ MODULE_PANELS = {
     "anthropic": PANEL_ANTHROPIC,
     "fireworks": PANEL_FIREWORKS,
     "hex": PANEL_HEX,
+    "parallel": PANEL_PARALLEL,
     "fivetran": PANEL_FIVETRAN,
     "pylon": PANEL_PYLON,
     "baseten": PANEL_BASETEN,
@@ -2206,6 +2208,42 @@ class CLI:
                     hidden=PANEL_HEX not in visible_panels,
                 ),
             ] = None,
+            parallel_access_token_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--parallel-access-token-env-var",
+                    help="Environment variable name containing a Parallel Account API OAuth access token.",
+                    rich_help_panel=PANEL_PARALLEL,
+                    hidden=PANEL_PARALLEL not in visible_panels,
+                ),
+            ] = None,
+            parallel_org_id: Annotated[
+                str | None,
+                typer.Option(
+                    "--parallel-org-id",
+                    help="Expected Parallel organization ID from the OAuth token response.",
+                    rich_help_panel=PANEL_PARALLEL,
+                    hidden=PANEL_PARALLEL not in visible_panels,
+                ),
+            ] = None,
+            parallel_usage_days: Annotated[
+                int,
+                typer.Option(
+                    "--parallel-usage-days",
+                    help="Completed UTC days of Parallel billed usage to ingest (0 disables usage; maximum 30).",
+                    rich_help_panel=PANEL_PARALLEL,
+                    hidden=PANEL_PARALLEL not in visible_panels,
+                ),
+            ] = 0,
+            parallel_balance: Annotated[
+                bool,
+                typer.Option(
+                    "--parallel-balance",
+                    help="Ingest the Parallel organization balance (requires balance:read).",
+                    rich_help_panel=PANEL_PARALLEL,
+                    hidden=PANEL_PARALLEL not in visible_panels,
+                ),
+            ] = False,
             # =================================================================
             # Pylon Options
             # =================================================================
@@ -4330,6 +4368,11 @@ class CLI:
                 if hex_api_token_env_var
                 else None
             )
+            parallel_access_token = (
+                _read_access_token_env_var("Parallel", parallel_access_token_env_var)
+                if parallel_access_token_env_var
+                else None
+            )
             fivetran_api_key = (
                 os.environ.get(fivetran_api_key_env_var)
                 if fivetran_api_key_env_var
@@ -4937,6 +4980,10 @@ class CLI:
                 hex_api_token=hex_api_token,
                 hex_workspace_id=hex_workspace_id,
                 hex_api_url=hex_api_url,
+                parallel_access_token=parallel_access_token,
+                parallel_org_id=parallel_org_id,
+                parallel_usage_days=parallel_usage_days,
+                parallel_balance=parallel_balance,
                 fivetran_account_id=fivetran_account_id,
                 fivetran_api_key=fivetran_api_key,
                 fivetran_api_secret=fivetran_api_secret,

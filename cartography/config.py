@@ -455,6 +455,14 @@ class Config:
     :param hex_workspace_id: Expected Hex workspace ID. Optional.
     :type hex_api_url: str
     :param hex_api_url: Hex HTTPS origin. Optional.
+    :type parallel_access_token: str
+    :param parallel_access_token: Read-only Parallel Account API OAuth token. Optional.
+    :type parallel_org_id: str
+    :param parallel_org_id: Expected Parallel organization ID. Required with a Parallel token.
+    :type parallel_usage_days: int
+    :param parallel_usage_days: Number of completed UTC days of billed usage to sync. Defaults to zero (disabled).
+    :type parallel_balance: bool
+    :param parallel_balance: Whether to sync Parallel balance data. Defaults to false.
     :type fivetran_account_id: str
     :param fivetran_account_id: Stable Fivetran account ID used to scope the sync. Optional.
     :type fivetran_api_key: str
@@ -1029,6 +1037,10 @@ class Config:
         oci_registry_password: str | None = None,
         oci_registry_repositories: list[str] | None = None,
         aws_inspector_ecr_in_use_days: int | None = None,
+        parallel_access_token: str | None = None,
+        parallel_org_id: str | None = None,
+        parallel_usage_days: int = 0,
+        parallel_balance: bool = False,
     ):
         self.neo4j_uri = neo4j_uri
         self.neo4j_user = neo4j_user
@@ -1241,6 +1253,10 @@ class Config:
         self.hex_api_token = hex_api_token
         self.hex_workspace_id = hex_workspace_id
         self.hex_api_url = hex_api_url
+        self.parallel_access_token = parallel_access_token
+        self.parallel_org_id = parallel_org_id
+        self.parallel_usage_days = parallel_usage_days
+        self.parallel_balance = parallel_balance
         self.fivetran_account_id = fivetran_account_id
         self.fivetran_api_key = fivetran_api_key
         self.fivetran_api_secret = fivetran_api_secret

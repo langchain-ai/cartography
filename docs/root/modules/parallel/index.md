@@ -1,0 +1,6 @@
+# Parallel
+
+```{toctree}
+config
+schema
+```
