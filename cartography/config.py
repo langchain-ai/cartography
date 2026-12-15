@@ -427,6 +427,12 @@ class Config:
         Defaults to every environment in the workspace. Optional.
     :type cloudflare_token: string
     :param cloudflare_token: Cloudflare API key. Optional.
+    :type devin_api_key: string
+    :param devin_api_key: Devin Enterprise v3 bearer credential. Optional.
+    :type devin_enterprise_id: string
+    :param devin_enterprise_id: Stable graph identifier for the Devin enterprise. Optional.
+    :type devin_api_url: string
+    :param devin_api_url: HTTPS Devin API origin. Optional.
     :type openai_apikey: string
     :param openai_apikey: OpenAI API key. Optional.
     :type openai_org_id: string
@@ -1029,6 +1035,9 @@ class Config:
         oci_registry_password: str | None = None,
         oci_registry_repositories: list[str] | None = None,
         aws_inspector_ecr_in_use_days: int | None = None,
+        devin_api_key: str | None = None,
+        devin_enterprise_id: str | None = None,
+        devin_api_url: str | None = None,
     ):
         self.neo4j_uri = neo4j_uri
         self.neo4j_user = neo4j_user
@@ -1227,6 +1236,9 @@ class Config:
         self.modal_token_secret = modal_token_secret
         self.modal_environments = modal_environments
         self.cloudflare_token = cloudflare_token
+        self.devin_api_key = devin_api_key
+        self.devin_enterprise_id = devin_enterprise_id
+        self.devin_api_url = devin_api_url
         self.openai_apikey = openai_apikey
         self.openai_org_id = openai_org_id
         self.anthropic_apikey = anthropic_apikey
