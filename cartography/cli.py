@@ -60,6 +60,7 @@ PANEL_CROWDSTRIKE = "CrowdStrike Options"
 PANEL_HUNTRESS = "Huntress Options"
 PANEL_JAMF = "Jamf Options"
 PANEL_KANDJI = "Kandji Options"
+PANEL_OCI_REGISTRY = "OCI Registry Options"
 PANEL_MIRADORE = "Miradore Options"
 PANEL_KUBERNETES = "Kubernetes Options"
 PANEL_CVE = "CVE Options"
@@ -78,10 +79,13 @@ PANEL_TAILSCALE = "Tailscale Options"
 PANEL_OPENAI = "OpenAI Options"
 PANEL_ANTHROPIC = "Anthropic Options"
 PANEL_FIREWORKS = "Fireworks AI Options"
+PANEL_HEX = "Hex Options"
+PANEL_FIVETRAN = "Fivetran Options"
 PANEL_PYLON = "Pylon Options"
 PANEL_BASETEN = "Baseten Options"
 PANEL_AIRBYTE = "Airbyte Options"
 PANEL_LANGSMITH = "LangSmith Options"
+PANEL_DATADOG = "Datadog Options"
 PANEL_DATABRICKS = "Databricks Options"
 PANEL_BBOT = "BBOT Options"
 PANEL_DOCKER_SCOUT = "Docker Scout Options"
@@ -143,6 +147,7 @@ MODULE_PANELS = {
     "huntress": PANEL_HUNTRESS,
     "jamf": PANEL_JAMF,
     "kandji": PANEL_KANDJI,
+    "oci_registry": PANEL_OCI_REGISTRY,
     "miradore": PANEL_MIRADORE,
     "kubernetes": PANEL_KUBERNETES,
     "cve": PANEL_CVE,
@@ -164,10 +169,13 @@ MODULE_PANELS = {
     "openai": PANEL_OPENAI,
     "anthropic": PANEL_ANTHROPIC,
     "fireworks": PANEL_FIREWORKS,
+    "hex": PANEL_HEX,
+    "fivetran": PANEL_FIVETRAN,
     "pylon": PANEL_PYLON,
     "baseten": PANEL_BASETEN,
     "airbyte": PANEL_AIRBYTE,
     "langsmith": PANEL_LANGSMITH,
+    "datadog": PANEL_DATADOG,
     "databricks": PANEL_DATABRICKS,
     "bbot": PANEL_BBOT,
     "docker_scout": PANEL_DOCKER_SCOUT,
@@ -711,6 +719,20 @@ class CLI:
                     hidden=PANEL_AWS not in visible_panels,
                 ),
             ] = 1000,
+            aws_inspector_ecr_in_use_days: Annotated[
+                int | None,
+                typer.Option(
+                    "--aws-inspector-ecr-in-use-days",
+                    help=(
+                        "Sync AWS Inspector findings on an ECR image only when an ECS task or EKS pod "
+                        "used the image within this many days. Findings on other resources are unaffected. "
+                        "Default: findings on every image."
+                    ),
+                    min=2,
+                    rich_help_panel=PANEL_AWS,
+                    hidden=PANEL_AWS not in visible_panels,
+                ),
+            ] = None,
             aws_tagging_api_cleanup_batch: Annotated[
                 int,
                 typer.Option(
@@ -1346,6 +1368,45 @@ class CLI:
                     help="Environment variable name containing Jamf password.",
                     rich_help_panel=PANEL_JAMF,
                     hidden=PANEL_JAMF not in visible_panels,
+                ),
+            ] = None,
+            # =================================================================
+            # OCI Registry Options
+            # =================================================================
+            oci_registry_url: Annotated[
+                str | None,
+                typer.Option(
+                    "--oci-registry-url",
+                    help="Base URL of a registry that implements the OCI Distribution Specification, e.g. https://registry.example.com. Required to enable the oci_registry module.",
+                    rich_help_panel=PANEL_OCI_REGISTRY,
+                    hidden=PANEL_OCI_REGISTRY not in visible_panels,
+                ),
+            ] = None,
+            oci_registry_username: Annotated[
+                str | None,
+                typer.Option(
+                    "--oci-registry-username",
+                    help="Username to authenticate to the OCI registry. Omit for anonymous access.",
+                    rich_help_panel=PANEL_OCI_REGISTRY,
+                    hidden=PANEL_OCI_REGISTRY not in visible_panels,
+                ),
+            ] = None,
+            oci_registry_password_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--oci-registry-password-env-var",
+                    help="Environment variable name containing the OCI registry password or access token.",
+                    rich_help_panel=PANEL_OCI_REGISTRY,
+                    hidden=PANEL_OCI_REGISTRY not in visible_panels,
+                ),
+            ] = None,
+            oci_registry_repositories: Annotated[
+                str | None,
+                typer.Option(
+                    "--oci-registry-repositories",
+                    help="Optional comma-separated repository names to sync, e.g. team/app,team/worker. Required when the registry does not serve /v2/_catalog.",
+                    rich_help_panel=PANEL_OCI_REGISTRY,
+                    hidden=PANEL_OCI_REGISTRY not in visible_panels,
                 ),
             ] = None,
             # =================================================================
@@ -2060,6 +2121,15 @@ class CLI:
                     hidden=PANEL_ANTHROPIC not in visible_panels,
                 ),
             ] = None,
+            anthropic_compliance_apikey_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--anthropic-compliance-apikey-env-var",
+                    help="Environment variable name containing an Anthropic Compliance Access Key with the read:compliance_org_data scope, used to read organization settings such as zero data retention.",
+                    rich_help_panel=PANEL_ANTHROPIC,
+                    hidden=PANEL_ANTHROPIC not in visible_panels,
+                ),
+            ] = None,
             # =================================================================
             # Fireworks AI Options
             # =================================================================
@@ -2079,6 +2149,63 @@ class CLI:
                     help="Fireworks AI account ID to sync.",
                     rich_help_panel=PANEL_FIREWORKS,
                     hidden=PANEL_FIREWORKS not in visible_panels,
+                ),
+            ] = None,
+            fivetran_account_id: Annotated[
+                str | None,
+                typer.Option(
+                    "--fivetran-account-id",
+                    help="Stable Fivetran account ID to scope the sync.",
+                    rich_help_panel=PANEL_FIVETRAN,
+                    hidden=PANEL_FIVETRAN not in visible_panels,
+                ),
+            ] = None,
+            fivetran_api_key_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--fivetran-api-key-env-var",
+                    help="Environment variable name containing the Fivetran API key.",
+                    rich_help_panel=PANEL_FIVETRAN,
+                    hidden=PANEL_FIVETRAN not in visible_panels,
+                ),
+            ] = None,
+            fivetran_api_secret_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--fivetran-api-secret-env-var",
+                    help="Environment variable name containing the Fivetran API secret.",
+                    rich_help_panel=PANEL_FIVETRAN,
+                    hidden=PANEL_FIVETRAN not in visible_panels,
+                ),
+            ] = None,
+            # =================================================================
+            # Hex Options
+            # =================================================================
+            hex_api_token_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--hex-api-token-env-var",
+                    help="Environment variable name containing a read-only Hex workspace token.",
+                    rich_help_panel=PANEL_HEX,
+                    hidden=PANEL_HEX not in visible_panels,
+                ),
+            ] = None,
+            hex_workspace_id: Annotated[
+                str | None,
+                typer.Option(
+                    "--hex-workspace-id",
+                    help="Expected Hex workspace ID. Defaults to the token's workspace.",
+                    rich_help_panel=PANEL_HEX,
+                    hidden=PANEL_HEX not in visible_panels,
+                ),
+            ] = None,
+            hex_api_url: Annotated[
+                str | None,
+                typer.Option(
+                    "--hex-api-url",
+                    help="Hex HTTPS origin, without /api/v1. Defaults to https://app.hex.tech.",
+                    rich_help_panel=PANEL_HEX,
+                    hidden=PANEL_HEX not in visible_panels,
                 ),
             ] = None,
             # =================================================================
@@ -2268,6 +2395,47 @@ class CLI:
                     hidden=PANEL_LANGSMITH not in visible_panels,
                 ),
             ] = None,
+            # =================================================================
+            # Datadog Options
+            # =================================================================
+            datadog_api_key_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--datadog-api-key-env-var",
+                    help=(
+                        "Environment variable name containing a Datadog API key. "
+                        "Required with an application key; not needed with a "
+                        "service access token."
+                    ),
+                    rich_help_panel=PANEL_DATADOG,
+                    hidden=PANEL_DATADOG not in visible_panels,
+                ),
+            ] = None,
+            datadog_app_key_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--datadog-app-key-env-var",
+                    help=(
+                        "Environment variable name containing a Datadog application "
+                        "key or service access token. Enables the Datadog module."
+                    ),
+                    rich_help_panel=PANEL_DATADOG,
+                    hidden=PANEL_DATADOG not in visible_panels,
+                ),
+            ] = None,
+            datadog_site: Annotated[
+                str,
+                typer.Option(
+                    "--datadog-site",
+                    help=(
+                        "Datadog site of the organization, for example datadoghq.com, "
+                        "us3.datadoghq.com, us5.datadoghq.com, datadoghq.eu, "
+                        "ap1.datadoghq.com, or ddog-gov.com."
+                    ),
+                    rich_help_panel=PANEL_DATADOG,
+                    hidden=PANEL_DATADOG not in visible_panels,
+                ),
+            ] = "datadoghq.com",
             # =================================================================
             # Databricks Options
             # =================================================================
@@ -3752,6 +3920,17 @@ class CLI:
                 if jamf_user and not jamf_password:
                     logger.warning("A Jamf password could not be found.")
 
+            # Read OCI registry password
+            oci_registry_password = None
+            if oci_registry_url and oci_registry_password_env_var:
+                logger.debug(
+                    "Reading OCI registry password from environment variable %s",
+                    oci_registry_password_env_var,
+                )
+                oci_registry_password = os.environ.get(oci_registry_password_env_var)
+                if not oci_registry_password:
+                    logger.warning("An OCI registry password could not be found.")
+
             # Read Kandji token
             kandji_token = None
             if kandji_base_uri:
@@ -4160,6 +4339,15 @@ class CLI:
                     anthropic_apikey_env_var,
                 )
                 anthropic_apikey = os.environ.get(anthropic_apikey_env_var)
+            anthropic_compliance_apikey = None
+            if anthropic_compliance_apikey_env_var:
+                logger.debug(
+                    "Reading Anthropic Compliance Access Key from environment variable %s",
+                    anthropic_compliance_apikey_env_var,
+                )
+                anthropic_compliance_apikey = os.environ.get(
+                    anthropic_compliance_apikey_env_var
+                )
 
             # Read Fireworks AI API key
             fireworks_apikey = None
@@ -4169,6 +4357,22 @@ class CLI:
                     fireworks_apikey_env_var,
                 )
                 fireworks_apikey = os.environ.get(fireworks_apikey_env_var)
+
+            hex_api_token = (
+                _read_access_token_env_var("Hex", hex_api_token_env_var)
+                if hex_api_token_env_var
+                else None
+            )
+            fivetran_api_key = (
+                os.environ.get(fivetran_api_key_env_var)
+                if fivetran_api_key_env_var
+                else None
+            )
+            fivetran_api_secret = (
+                os.environ.get(fivetran_api_secret_env_var)
+                if fivetran_api_secret_env_var
+                else None
+            )
 
             # Read Pylon API token
             pylon_api_token = None
@@ -4231,6 +4435,18 @@ class CLI:
                     langsmith_pat_env_var,
                 )
                 langsmith_pat = os.environ.get(langsmith_pat_env_var)
+
+            # Read Datadog credentials
+            datadog_api_key = (
+                _read_access_token_env_var("Datadog", datadog_api_key_env_var)
+                if datadog_api_key_env_var
+                else None
+            )
+            datadog_app_key = (
+                _read_access_token_env_var("Datadog", datadog_app_key_env_var)
+                if datadog_app_key_env_var
+                else None
+            )
 
             # Read Databricks credentials
             databricks_token = None
@@ -4570,6 +4786,7 @@ class CLI:
                 aws_best_effort_mode=aws_best_effort_mode,
                 aws_cloudtrail_management_events_lookback_hours=aws_cloudtrail_management_events_lookback_hours,
                 experimental_aws_inspector_batch=experimental_aws_inspector_batch,
+                aws_inspector_ecr_in_use_days=aws_inspector_ecr_in_use_days,
                 aws_tagging_api_cleanup_batch=aws_tagging_api_cleanup_batch,
                 aws_ssm_public_parameter_prefix_allowlist=aws_ssm_public_parameter_prefix_allowlist,
                 azure_sync_all_subscriptions=azure_sync_all_subscriptions,
@@ -4621,6 +4838,18 @@ class CLI:
                 jamf_base_uri=jamf_base_uri,
                 jamf_user=jamf_user,
                 jamf_password=jamf_password,
+                oci_registry_url=oci_registry_url,
+                oci_registry_username=oci_registry_username,
+                oci_registry_password=oci_registry_password,
+                oci_registry_repositories=(
+                    [
+                        r.strip()
+                        for r in oci_registry_repositories.split(",")
+                        if r.strip()
+                    ]
+                    if oci_registry_repositories
+                    else None
+                ),
                 kandji_base_uri=kandji_base_uri,
                 kandji_tenant_id=kandji_tenant_id,
                 kandji_token=kandji_token,
@@ -4738,8 +4967,15 @@ class CLI:
                 anthropic_organization_id=anthropic_organization_id,
                 anthropic_service_account_id=anthropic_service_account_id,
                 anthropic_workspace_id=anthropic_workspace_id,
+                anthropic_compliance_apikey=anthropic_compliance_apikey,
                 fireworks_apikey=fireworks_apikey,
                 fireworks_account_id=fireworks_account_id,
+                hex_api_token=hex_api_token,
+                hex_workspace_id=hex_workspace_id,
+                hex_api_url=hex_api_url,
+                fivetran_account_id=fivetran_account_id,
+                fivetran_api_key=fivetran_api_key,
+                fivetran_api_secret=fivetran_api_secret,
                 pylon_api_token=pylon_api_token,
                 pylon_base_url=pylon_base_url,
                 baseten_api_key=baseten_api_key,
@@ -4758,6 +4994,9 @@ class CLI:
                 langsmith_api_url=langsmith_api_url,
                 langsmith_host_api_url=langsmith_host_api_url,
                 langsmith_org_id=langsmith_org_id,
+                datadog_api_key=datadog_api_key,
+                datadog_app_key=datadog_app_key,
+                datadog_site=datadog_site,
                 databricks_workspace_url=databricks_workspace_url,
                 databricks_token=databricks_token,
                 databricks_client_id=databricks_client_id,
