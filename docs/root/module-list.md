@@ -25,6 +25,7 @@ modules/datadog/index
 modules/devin/index
 modules/digitalocean/index
 modules/docker_scout/index
+modules/dockerhub/index
 modules/duo/index
 modules/fireworks/index
 modules/fivetran/index
