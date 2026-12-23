@@ -84,6 +84,7 @@ modules/vercel/index
 modules/wiz/index
 modules/workday/index
 modules/workos/index
+modules/workshop/index
 modules/zendesk/index
 modules/zitadel/index
 modules/zizmor/index
