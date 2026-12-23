@@ -76,6 +76,7 @@ PANEL_SEMGREP = "Semgrep Options"
 PANEL_SNIPEIT = "SnipeIT Options"
 PANEL_CLOUDFLARE = "Cloudflare Options"
 PANEL_TAILSCALE = "Tailscale Options"
+PANEL_DEVIN = "Devin Enterprise Options"
 PANEL_OPENAI = "OpenAI Options"
 PANEL_ANTHROPIC = "Anthropic Options"
 PANEL_FIREWORKS = "Fireworks AI Options"
@@ -110,9 +111,10 @@ PANEL_SALESFORCE = "Salesforce Options"
 PANEL_SLACK = "Slack Options"
 PANEL_NOTION = "Notion Options"
 PANEL_SENTRY = "Sentry Options"
-PANEL_SUBIMAGE = "SubImage Options"
+PANEL_SUBIMAGE = "Subimage Options"
 PANEL_SPACELIFT = "Spacelift Options"
 PANEL_WORKOS = "WorkOS Options"
+PANEL_ZITADEL = "ZITADEL Options"
 PANEL_ZOOM = "Zoom Options"
 PANEL_JUMPCLOUD = "JumpCloud Options"
 PANEL_SOCKETDEV = "Socket.dev Options"
@@ -166,6 +168,7 @@ MODULE_PANELS = {
     "snipeit": PANEL_SNIPEIT,
     "cloudflare": PANEL_CLOUDFLARE,
     "tailscale": PANEL_TAILSCALE,
+    "devin": PANEL_DEVIN,
     "openai": PANEL_OPENAI,
     "anthropic": PANEL_ANTHROPIC,
     "fireworks": PANEL_FIREWORKS,
@@ -203,6 +206,7 @@ MODULE_PANELS = {
     "subimage": PANEL_SUBIMAGE,
     "spacelift": PANEL_SPACELIFT,
     "workos": PANEL_WORKOS,
+    "zitadel": PANEL_ZITADEL,
     "vercel": PANEL_VERCEL,
     "supabase": PANEL_SUPABASE,
     "neon": PANEL_NEON,
@@ -1157,6 +1161,15 @@ class CLI:
                     hidden=PANEL_GITHUB not in visible_panels,
                 ),
             ] = 30,
+            github_enterprise_server_token_source: Annotated[
+                str | None,
+                typer.Option(
+                    "--github-enterprise-server-token-source",
+                    help="GitHub Enterprise Server collector token snapshot source. Accepts a local file or directory, s3://bucket/prefix, gs://bucket/prefix, or azblob://account/container/prefix.",
+                    rich_help_panel=PANEL_GITHUB,
+                    hidden=PANEL_GITHUB not in visible_panels,
+                ),
+            ] = None,
             # =================================================================
             # Notion Options
             # =================================================================
@@ -1805,7 +1818,7 @@ class CLI:
                 str | None,
                 typer.Option(
                     "--jumpcloud-org-id",
-                    help="JumpCloud organization ID used as the tenant identifier.",
+                    help="JumpCloud organization ID to sync. Required when the API key reaches several organizations, such as a multi-tenant admin key; otherwise Cartography uses the one organization the key reaches.",
                     rich_help_panel=PANEL_JUMPCLOUD,
                     hidden=PANEL_JUMPCLOUD not in visible_panels,
                 ),
@@ -1848,6 +1861,18 @@ class CLI:
                 typer.Option(
                     "--bigfix-root-url",
                     help="BigFix API URL.",
+                    rich_help_panel=PANEL_BIGFIX,
+                    hidden=PANEL_BIGFIX not in visible_panels,
+                ),
+            ] = None,
+            bigfix_ca_bundle: Annotated[
+                str | None,
+                typer.Option(
+                    "--bigfix-ca-bundle",
+                    help=(
+                        "Path to a PEM file of CA certificates for BigFix's server certificate, "
+                        "for a private CA. Defaults to Requests' CA bundle."
+                    ),
                     rich_help_panel=PANEL_BIGFIX,
                     hidden=PANEL_BIGFIX not in visible_panels,
                 ),
@@ -2041,6 +2066,33 @@ class CLI:
                     ),
                     rich_help_panel=PANEL_TAILSCALE,
                     hidden=PANEL_TAILSCALE not in visible_panels,
+                ),
+            ] = None,
+            devin_api_key_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--devin-api-key-env-var",
+                    help="Environment variable name containing the Devin Enterprise API key.",
+                    rich_help_panel=PANEL_DEVIN,
+                    hidden=PANEL_DEVIN not in visible_panels,
+                ),
+            ] = None,
+            devin_enterprise_id: Annotated[
+                str | None,
+                typer.Option(
+                    "--devin-enterprise-id",
+                    help="Stable graph identifier for this Devin enterprise.",
+                    rich_help_panel=PANEL_DEVIN,
+                    hidden=PANEL_DEVIN not in visible_panels,
+                ),
+            ] = None,
+            devin_api_url: Annotated[
+                str | None,
+                typer.Option(
+                    "--devin-api-url",
+                    help="HTTPS Devin API origin. Defaults to https://api.devin.ai.",
+                    rich_help_panel=PANEL_DEVIN,
+                    hidden=PANEL_DEVIN not in visible_panels,
                 ),
             ] = None,
             # =================================================================
@@ -2315,13 +2367,13 @@ class CLI:
                 ),
             ] = "https://sentry.io",
             # =================================================================
-            # SubImage Options
+            # Subimage Options
             # =================================================================
             subimage_client_id_env_var: Annotated[
                 str | None,
                 typer.Option(
                     "--subimage-client-id-env-var",
-                    help="Environment variable name containing SubImage client ID.",
+                    help="Environment variable name containing Subimage client ID.",
                     rich_help_panel=PANEL_SUBIMAGE,
                     hidden=PANEL_SUBIMAGE not in visible_panels,
                 ),
@@ -2330,7 +2382,7 @@ class CLI:
                 str | None,
                 typer.Option(
                     "--subimage-client-secret-env-var",
-                    help="Environment variable name containing SubImage client secret.",
+                    help="Environment variable name containing Subimage client secret.",
                     rich_help_panel=PANEL_SUBIMAGE,
                     hidden=PANEL_SUBIMAGE not in visible_panels,
                 ),
@@ -2339,7 +2391,7 @@ class CLI:
                 str | None,
                 typer.Option(
                     "--subimage-tenant-url",
-                    help="SubImage tenant URL, e.g. https://tenant.subimage.io.",
+                    help="Subimage tenant URL, e.g. https://tenant.subimage.io.",
                     rich_help_panel=PANEL_SUBIMAGE,
                     hidden=PANEL_SUBIMAGE not in visible_panels,
                 ),
@@ -2348,7 +2400,7 @@ class CLI:
                 str,
                 typer.Option(
                     "--subimage-authkit-url",
-                    help="SubImage AuthKit URL for OAuth2 token exchange.",
+                    help="Subimage AuthKit URL for OAuth2 token exchange.",
                     rich_help_panel=PANEL_SUBIMAGE,
                     hidden=PANEL_SUBIMAGE not in visible_panels,
                 ),
@@ -3433,6 +3485,27 @@ class CLI:
                 ),
             ] = None,
             # =================================================================
+            # ZITADEL Options
+            # =================================================================
+            zitadel_url: Annotated[
+                str | None,
+                typer.Option(
+                    "--zitadel-url",
+                    help="ZITADEL instance base URL, e.g. https://auth.example.com.",
+                    rich_help_panel=PANEL_ZITADEL,
+                    hidden=PANEL_ZITADEL not in visible_panels,
+                ),
+            ] = None,
+            zitadel_token_env_var: Annotated[
+                str | None,
+                typer.Option(
+                    "--zitadel-token-env-var",
+                    help="Environment variable name containing a ZITADEL service user personal access token.",
+                    rich_help_panel=PANEL_ZITADEL,
+                    hidden=PANEL_ZITADEL not in visible_panels,
+                ),
+            ] = None,
+            # =================================================================
             # Vercel Options
             # =================================================================
             vercel_token_env_var: Annotated[
@@ -4409,11 +4482,11 @@ class CLI:
                 )
                 sentry_token = os.environ.get(sentry_token_env_var)
 
-            # Read SubImage credentials
+            # Read Subimage credentials
             subimage_client_id = None
             if subimage_client_id_env_var:
                 logger.debug(
-                    "Reading SubImage client ID from environment variable %s",
+                    "Reading Subimage client ID from environment variable %s",
                     subimage_client_id_env_var,
                 )
                 subimage_client_id = os.environ.get(subimage_client_id_env_var)
@@ -4421,7 +4494,7 @@ class CLI:
             subimage_client_secret = None
             if subimage_client_secret_env_var:
                 logger.debug(
-                    "Reading SubImage client secret from environment variable %s",
+                    "Reading Subimage client secret from environment variable %s",
                     subimage_client_secret_env_var,
                 )
                 subimage_client_secret = os.environ.get(subimage_client_secret_env_var)
@@ -4773,6 +4846,14 @@ class CLI:
                 )
                 workos_api_key = os.environ.get(workos_apikey_env_var)
 
+            zitadel_token = None
+            if zitadel_token_env_var:
+                logger.debug(
+                    "Reading ZITADEL token from environment variable %s",
+                    zitadel_token_env_var,
+                )
+                zitadel_token = os.environ.get(zitadel_token_env_var)
+
             if gke_endpoint not in ("dns", "private", "public"):
                 raise typer.BadParameter(
                     "--gke-endpoint must be one of: dns, private, public."
@@ -4826,6 +4907,7 @@ class CLI:
                 okta_saml_role_regex=okta_saml_role_regex,
                 github_config=github_config,
                 github_commit_lookback_days=github_commit_lookback_days,
+                github_enterprise_server_token_source=github_enterprise_server_token_source,
                 notion_config=notion_config,
                 digitalocean_token=digitalocean_token,
                 permission_relationships_file=permission_relationships_file,
@@ -4915,6 +4997,7 @@ class CLI:
                 bigfix_username=bigfix_username,
                 bigfix_password=bigfix_password,
                 bigfix_root_url=bigfix_root_url,
+                bigfix_ca_bundle=bigfix_ca_bundle,
                 duo_api_key=duo_api_key,
                 duo_api_secret=duo_api_secret,
                 duo_api_hostname=duo_api_hostname,
@@ -4964,6 +5047,13 @@ class CLI:
                 modal_token_secret=modal_token_secret,
                 modal_environments=modal_environment_list,
                 cloudflare_token=cloudflare_token,
+                devin_api_key=(
+                    os.environ.get(devin_api_key_env_var)
+                    if devin_api_key_env_var
+                    else None
+                ),
+                devin_enterprise_id=devin_enterprise_id,
+                devin_api_url=devin_api_url,
                 openai_apikey=openai_apikey,
                 openai_org_id=openai_org_id,
                 anthropic_apikey=anthropic_apikey,
@@ -5102,6 +5192,8 @@ class CLI:
                 slack_channels_memberships=slack_channels_memberships,
                 workos_api_key=workos_api_key,
                 workos_client_id=workos_client_id,
+                zitadel_url=zitadel_url,
+                zitadel_token=zitadel_token,
                 ubuntu_security_enabled=ubuntu_security_enabled,
                 ubuntu_security_api_url=ubuntu_security_api_url,
                 _warn_on_legacy_report_source=False,
