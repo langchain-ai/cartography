@@ -11,6 +11,7 @@ from cartography.config import Config
 from cartography.intel.datadog import authn_mappings
 from cartography.intel.datadog import cloud_integrations
 from cartography.intel.datadog import credentials
+from cartography.intel.datadog import data_governance
 from cartography.intel.datadog import organization
 from cartography.intel.datadog import roles
 from cartography.intel.datadog import teams
@@ -133,7 +134,8 @@ def start_datadog_ingestion(neo4j_session: neo4j.Session, config: Config) -> Non
     Users, service accounts, roles, and permissions are required. Teams, AuthN
     mappings, credential metadata, and cloud integrations are optional: a
     source the credential can't read is skipped and keeps its existing graph
-    data. Every read finishes before any write or cleanup for the organization.
+    data. Every access-governance read finishes before any write or cleanup for
+    the organization. Opt-in data governance runs after access governance.
     Optional sources load in `OPTIONAL_SOURCES` order, after the identities
     they link to, with teams before the AuthN mappings that assign them.
 
@@ -202,3 +204,6 @@ def start_datadog_ingestion(neo4j_session: neo4j.Session, config: Config) -> Non
     users.cleanup(neo4j_session, common_job_parameters)
     for source, _ in transformed:
         source.cleanup(neo4j_session, common_job_parameters)
+    if config.datadog_data_governance:
+        governance = data_governance.read(api_session, base_url)
+        data_governance.load_and_cleanup(neo4j_session, governance, org_id, update_tag)
