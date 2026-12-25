@@ -31,6 +31,7 @@ modules/fivetran/index
 modules/gcp/index
 modules/github/index
 modules/gitlab/index
+modules/gong/index
 modules/googleworkspace/index
 modules/gsuite/index
 modules/hex/index
